@@ -58,6 +58,8 @@ input:focus,textarea:focus,button:focus-visible,select:focus{outline:3px solid c
 :root[data-theme=dark] .addfoto{color:#9fb0ff;border-color:#9fb0ff}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .addfoto{color:#9fb0ff;border-color:#9fb0ff}}
 .addfoto input{display:none}
+.fbtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.addfoto.cam{background:var(--blue);color:#fff!important;border-style:solid}
 .meas{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
 .meas .row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .meas .row.c2{grid-template-columns:2fr 1fr}
@@ -303,7 +305,7 @@ $("secs").innerHTML=SECS.map(s=>`<section id="s-${s.id}">
  <div class="chips" data-chips="${s.id}">${s.chips.map(c=>`<button type="button" class="chip">${esc(c)}</button>`).join("")}</div>
  <textarea data-obs="${s.id}" placeholder="Toca una frase o escribe"></textarea>
  <div class="fotos" id="f-${s.id}"></div>
- <label class="addfoto">+ Añadir fotos (cámara o galería)<input type="file" accept="image/*" multiple data-foto="${s.id}"></label>
+ <div class="fbtns"><label class="addfoto cam">Hacer foto<input type="file" accept="image/*" capture="environment" data-foto="${s.id}"></label><label class="addfoto">Desde galería<input type="file" accept="image/*" multiple data-foto="${s.id}"></label></div>
 </section>`).join("");
 $("nav").innerHTML=[["datos","Datos"],...SECS.map(s=>[s.id,s.t.split(" ")[0]]),["res","Resultado"],["firmas","Firmas"]].map(([i,t])=>`<a href="#s-${i}" data-nav="${i}">${esc(t)}</a>`).join("");
 $("limpieza").innerHTML=LIMP.map(l=>`<button type="button" class="chip" data-limp="${esc(l)}">${esc(l)}</button>`).join("");
