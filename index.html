@@ -127,10 +127,16 @@ details summary{cursor:pointer;font-weight:700;color:var(--mut);min-height:44px;
 <main>
   <div id="vLista">
     <h2 style="margin:6px 4px 12px">Mis mantenimientos</h2>
+    <div class="card" style="padding:12px 14px">
+      <p class="note" style="margin:0 0 8px">¿Te han mandado mantenimientos por WhatsApp? Copia el enlace (mantén pulsado › Copiar) y pégalo aquí.</p>
+      <button type="button" class="btn" id="btnPegar" style="width:100%">Pegar enlace de la oficina</button>
+      <div id="pegarBox" style="display:none;margin-top:8px"><textarea id="pegarTxt" placeholder="Pega aquí el enlace" style="min-height:60px"></textarea><button type="button" class="btn pri" id="btnPegarOk" style="width:100%;margin-top:8px">Añadir a mi lista</button></div>
+    </div>
     <div id="pend"></div>
-    <details id="hechosWrap"><summary>Realizados</summary><div id="hechos"></div></details>
+    <div id="envioWrap"><h2 style="margin:22px 4px 12px">Pendientes de enviar</h2><div id="porEnviar"></div></div>
+    <details id="hechosWrap"><summary>Enviados</summary><div id="hechos"></div></details>
     <div class="foot"><button type="button" class="btn sec" id="btnLibre">+ Mantenimiento sin preparar desde oficina</button></div>
-    <p class="note" style="text-align:center">Todo se guarda automáticamente en este móvil, fotos incluidas, aunque cierres la app o se quede sin cobertura. Cada informe generado se guarda además como PDF en las descargas.</p>
+    <p class="note" style="text-align:center">Todo se guarda automáticamente en este móvil, fotos incluidas, aunque cierres la app o se quede sin cobertura. Los informes enviados se quedan en «Enviados» hasta que los borres.</p>
     <div class="foot"><a href="#oficina">Modo oficina</a></div>
   </div>
   <div id="vOfi">
@@ -204,10 +210,15 @@ details summary{cursor:pointer;font-weight:700;color:var(--mut);min-height:44px;
   <section id="done" class="ck">
     <h2>Informe listo</h2>
     <p style="margin:0" id="doneName"></p>
-    <p class="note">Se ha guardado una copia en las descargas del móvil. Envíala ahora a la oficina.</p>
+    <p class="note">Se ha guardado una copia en las descargas del móvil.</p>
     <div class="acts">
-      <button class="btn main" id="btnShare" style="background:var(--org);border-color:var(--org);color:#fff">Enviar a la oficina</button>
+      <button class="btn main" id="btnMail" style="display:none;background:#2038a6;border-color:#2038a6;color:#fff">Enviar a la oficina</button>
+      <p class="note" id="mailNote" style="display:none;margin:-2px 0 4px">Se envía solo por correo a la oficina. Necesitas cobertura.</p>
+      <button class="btn main" id="btnShare" style="background:#25a35a;border-color:#25a35a;color:#fff">Enviar a la oficina por WhatsApp</button>
+      <p class="note" id="waNote" style="margin:-2px 0 4px">Se abre el menú de compartir: elige WhatsApp y el chat de la oficina.</p>
+      <button class="btn" id="btnShareOther">Enviar a otra persona o app</button>
       <button class="btn" id="btnSave">Guardar otra copia en el móvil</button>
+      <button class="btn" id="btnSent" style="border-style:dashed">Ya lo he enviado a la oficina</button>
     </div>
     <p class="note" id="shareNote"></p>
   </section>
@@ -217,6 +228,28 @@ details summary{cursor:pointer;font-weight:700;color:var(--mut);min-height:44px;
   <button class="btn main" id="btnPdf">Generar informe PDF</button>
 </div>
 <div id="msg" role="status"></div>
+<div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT" style="display:none;position:fixed;inset:0;z-index:20;background:rgba(10,15,40,.55);align-items:center;justify-content:center;padding:20px">
+  <div style="background:var(--card);color:var(--ink);border-radius:16px;padding:22px;max-width:360px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)">
+    <h2 id="dlgT" style="margin:0 0 8px;font-size:19px">¿Quieres borrar este informe?</h2>
+    <div id="dlgPaso1">
+      <p id="dlgP" style="margin:0 0 18px;font-size:15px;color:var(--mut)"></p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <button type="button" class="btn" id="dlgNo">No, cancelar</button>
+        <button type="button" class="btn" id="dlgSi" style="background:var(--bad);border-color:var(--bad);color:#fff">Sí, borrar</button>
+      </div>
+    </div>
+    <div id="dlgPaso2" style="display:none">
+      <p style="margin:0 0 8px;font-size:15px;color:var(--mut)">Para borrarlo hace falta el código de borrado. Pídeselo a Lili indicándole esta referencia:</p>
+      <p id="dlgRef" style="margin:0 0 12px;font-size:28px;font-weight:800;letter-spacing:4px;text-align:center"></p>
+      <input type="text" id="dlgCod" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Código de 4 cifras" style="text-align:center;font-size:20px;letter-spacing:6px">
+      <p id="dlgErr" style="margin:6px 0 0;min-height:20px;font-size:14px;color:var(--bad);font-weight:700"></p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
+        <button type="button" class="btn" id="dlgNo2">Cancelar</button>
+        <button type="button" class="btn" id="dlgBorrar" style="background:var(--bad);border-color:var(--bad);color:#fff">Borrar</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script>
 {
@@ -253,6 +286,15 @@ const SECS=[
   "Ventilación y limpieza de disipadores"],
   chips:["Sin alarmas","Valores dentro de rango","Alarma registrada (ver foto)","Ventiladores con suciedad","Firmware actualizado"],
   meas:"invs"},
+ {id:"bat",t:"Baterías",na:true,items:[
+  "Estado de la envolvente y fijaciones: sin golpes, corrosión, deformaciones ni fugas",
+  "Ausencia de alarmas en la batería y en la plataforma de monitorización",
+  "Estado de carga (SOC) coherente y funcionamiento correcto de carga y descarga",
+  "Estado y apriete de las conexiones de potencia y del cable de comunicación",
+  "Revisión de las protecciones de la batería (interruptor, fusibles)",
+  "Ventilación y temperatura del emplazamiento adecuadas, sin humedad ni fuentes de calor cercanas"],
+  chips:["Sin alarmas","Carga y descarga correctas","Alarma registrada (ver foto)","Temperatura elevada en el emplazamiento","Firmware actualizado","Consultar con el fabricante"],
+  meas:"bats"},
  {id:"mon",t:"Monitorización",items:[
   "Comunicación correcta con la plataforma de monitorización",
   "Registro correcto de datos de producción"],
@@ -264,7 +306,7 @@ const RECOM=["No se requieren actuaciones","Se recomienda limpieza de los módul
 const LABEL={ok:"OK",rev:"Revisar",na:"N/A"};
 
 const blank=()=>({visitId:"",cliente:"",direccion:"",potencia:"",contacto:"",telefono:"",notas:"",tecnico:"",fecha:new Date().toISOString().slice(0,10),
- items:{},obs:{},fotos:{},cuadros:[{n:"Cuadro general",t:""}],invs:[{n:"Inversor 1",vdc:"",idc:"",vac:"",iac:""}],
+ items:{},obs:{},fotos:{},cuadros:[{n:"Cuadro general",t:""}],invs:[{n:"Inversor 1",vdc:"",idc:"",vac:"",iac:""}],bats:[{n:"Batería 1",marca:"",soc:"",soh:"",temp:""}],
  limpieza:"",estado:"",recom:"",ausente:false,firmante:"",sigT:"",sigC:""});
 let st=blank();
 const KEY="bikote-checklist-v2";
@@ -283,9 +325,9 @@ async function loadAll(){
  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(KEY)){const kk=k.slice(KEY.length);if(mem[kk]===undefined){try{mem[kk]=JSON.parse(localStorage.getItem(k));if(ok)DB.put(kk,mem[kk])}catch(e){}}}}
  visitas=ld("-visitas",[]);oLista=ld("-ofi-lista",[]);
  for(const k in mem)if(k.startsWith("-d-"))drafts[k.slice(3)]=mem[k];
- // limpiar borradores de visitas realizadas hace más de 60 días (sus PDF ya se enviaron y guardaron)
- const lim=new Date(Date.now()-60*864e5).toISOString().slice(0,10);
- for(const v of visitas)if(v.hecho&&v.hecho<lim&&drafts[v.id]){delete drafts[v.id];delete mem["-d-"+v.id];if(ok)DB.del("-d-"+v.id)}
+ // los realizados antes de esta versión ya se enviaron: pasan a «Enviados»
+ let mig=false;for(const v of visitas)if(v.hecho&&v.enviado===undefined){v.enviado=v.hecho;mig=true}
+ if(mig)sv("-visitas",visitas);
  try{if(navigator.storage&&navigator.storage.persist)persistente=await navigator.storage.persist()}catch(e){}
 }
 let saveT;
@@ -298,9 +340,9 @@ function remember(){if(st.tecnico)sv("-tec",[st.tecnico,...ld("-tec",[]).filter(
 
 // secciones
 $("secs").innerHTML=SECS.map(s=>`<section id="s-${s.id}">
- <h2>${esc(s.t)} <button type="button" class="allok" data-allok="${s.id}">Todo OK</button></h2>
+ <h2>${esc(s.t)} <span style="display:flex;gap:6px;flex-wrap:wrap">${s.na?`<button type="button" class="allok" style="color:var(--mut);border-color:var(--mut)" data-allna="${s.id}">No tiene baterías</button>`:""}<button type="button" class="allok" data-allok="${s.id}">Todo OK</button></span></h2>
  ${s.items.map((t,i)=>`<div class="it"><p>${esc(t)}</p><div class="seg" data-item="${s.id}-${i}">${["ok","rev","na"].map(v=>`<button type="button" data-v="${v}">${LABEL[v]}</button>`).join("")}</div></div>`).join("")}
- ${s.meas?`<h3>${s.meas==="cuadros"?"Termografía: temperatura máxima por cuadro":"Mediciones por inversor"}</h3><div id="m-${s.meas}"></div><button type="button" class="btn sec" data-add="${s.meas}">+ Añadir ${s.meas==="cuadros"?"cuadro":"inversor"}</button>`:""}
+ ${s.meas?`<h3>${{cuadros:"Termografía: temperatura máxima por cuadro",invs:"Mediciones por inversor",bats:"Datos por batería"}[s.meas]}</h3><div id="m-${s.meas}"></div><button type="button" class="btn sec" data-add="${s.meas}">+ Añadir ${{cuadros:"cuadro",invs:"inversor",bats:"batería"}[s.meas]}</button>`:""}
  <h3>Observaciones</h3>
  <div class="chips" data-chips="${s.id}">${s.chips.map(c=>`<button type="button" class="chip">${esc(c)}</button>`).join("")}</div>
  <textarea data-obs="${s.id}" placeholder="Toca una frase o escribe"></textarea>
@@ -313,6 +355,7 @@ $("estado").innerHTML=ESTADOS.map(e=>`<button type="button" data-est="${e.v}"><i
 $("recomChips").innerHTML=RECOM.map(c=>`<button type="button" class="chip">${esc(c)}</button>`).join("");
 
 function renderMeas(){
+ $("m-bats").innerHTML=st.bats.map((v,i)=>`<div class="meas"><div class="hd"><input type="text" data-m="bats.${i}.n" value="${esc(v.n)}">${st.bats.length>1?`<button type="button" data-del="bats.${i}" aria-label="Quitar">×</button>`:""}</div><div class="row"><div><small>Marca</small><select data-m="bats.${i}.marca">${["","Huawei","Ampere","Otra"].map(o=>`<option${v.marca===o?" selected":""}>${o}</option>`).join("")}</select></div>${[["soc","SOC (%)"],["soh","SOH (%)"],["temp","Temp. (°C)"]].map(([k,l])=>`<div><small>${l}</small><input type="number" inputmode="decimal" data-m="bats.${i}.${k}" value="${esc(v[k])}"></div>`).join("")}</div></div>`).join("");
  $("m-cuadros").innerHTML=st.cuadros.map((c,i)=>`<div class="meas"><div class="row c2"><div><small>Cuadro</small><input type="text" data-m="cuadros.${i}.n" value="${esc(c.n)}"></div><div><small>T. máx (°C)</small><input type="number" inputmode="decimal" data-m="cuadros.${i}.t" value="${esc(c.t)}"></div></div>${st.cuadros.length>1?`<div class="hd" style="margin:8px 0 0;justify-content:flex-end"><button type="button" data-del="cuadros.${i}" aria-label="Quitar">×</button></div>`:""}</div>`).join("");
  $("m-invs").innerHTML=st.invs.map((v,i)=>`<div class="meas"><div class="hd"><input type="text" data-m="invs.${i}.n" value="${esc(v.n)}">${st.invs.length>1?`<button type="button" data-del="invs.${i}" aria-label="Quitar">×</button>`:""}</div><div class="row">${[["vdc","Tensión CC (V)"],["idc","Intens. CC (A)"],["vac","Tensión CA (V)"],["iac","Intens. CA (A)"]].map(([k,l])=>`<div><small>${l}</small><input type="number" inputmode="decimal" data-m="invs.${i}.${k}" value="${esc(v[k])}"></div>`).join("")}</div></div>`).join("");
 }
@@ -341,7 +384,8 @@ document.addEventListener("click",e=>{
  if(ch!==undefined||b.parentElement.id==="recomChips"){const ta=ch?document.querySelector(`[data-obs="${ch}"]`):$("recom");const t=b.textContent;ta.value=ta.value.trim()?ta.value.trim()+(/[.]$/.test(ta.value.trim())?" ":". ")+t+".":t+".";ta.dispatchEvent(new Event("input",{bubbles:true}));return}
  if(b.dataset.limp){st.limpieza=st.limpieza===b.dataset.limp?"":b.dataset.limp;paint();save();return}
  if(b.dataset.est){st.estado=b.dataset.est;st._estadoManual=true;paint();save();return}
- if(b.dataset.add){st[b.dataset.add].push(b.dataset.add==="cuadros"?{n:"Cuadro "+(st.cuadros.length+1),t:""}:{n:"Inversor "+(st.invs.length+1),vdc:"",idc:"",vac:"",iac:""});renderMeas();save();return}
+ if(b.dataset.allna){const s=SECS.find(x=>x.id===b.dataset.allna);s.items.forEach((_,i)=>st.items[s.id+"-"+i]="na");autoEstado();paint();save();toast("Sección marcada como no aplicable");return}
+ if(b.dataset.add){const a=b.dataset.add;st[a].push(a==="cuadros"?{n:"Cuadro "+(st.cuadros.length+1),t:""}:a==="bats"?{n:"Batería "+(st.bats.length+1),marca:"",soc:"",soh:"",temp:""}:{n:"Inversor "+(st.invs.length+1),vdc:"",idc:"",vac:"",iac:""});renderMeas();save();return}
  if(b.dataset.del){const[a,i]=b.dataset.del.split(".");st[a].splice(+i,1);renderMeas();save();return}
  if(b.dataset.delfoto){const[a,i]=b.dataset.delfoto.split(".");st.fotos[a].splice(+i,1);renderFotos(a);save();return}
  if(b.dataset.clear){clearSig(b.dataset.clear);return}
@@ -406,6 +450,8 @@ async function buildPdf(){
  y+=25;
  // secciones
  for(const s of SECS){
+  if(s.na&&s.items.every((_,i)=>st.items[s.id+"-"+i]==="na")){
+   doc.autoTable({startY:y,margin:{left:M,right:M},head:[[s.t.toUpperCase()]],headStyles:head,styles:{fontSize:9,cellPadding:2,textColor:MUT,fontStyle:"italic"},body:[["La instalación no dispone de baterías."]]});y=doc.lastAutoTable.finalY+5;continue}
   doc.autoTable({startY:y,margin:{left:M,right:M},head:[[s.t.toUpperCase(),"Estado"]],headStyles:head,styles:{fontSize:9,cellPadding:2,textColor:INK,lineColor:[223,227,240],lineWidth:.2},
    columnStyles:{1:{cellWidth:24,halign:"center",fontStyle:"bold"}},
    body:s.items.map((t,i)=>{const v=st.items[s.id+"-"+i];return[t,v?LABEL[v]:"-"]}),
@@ -418,6 +464,10 @@ async function buildPdf(){
    const f=(x,u)=>x!==""&&x!=null?x+" "+u:"-";
    doc.autoTable({startY:y+2,margin:{left:M,right:M},head:[["Mediciones","Tensión CC","Intensidad CC","Tensión CA","Intensidad CA"]],headStyles:{fillColor:[243,245,251],textColor:INK,fontStyle:"bold",fontSize:9},styles:{fontSize:9,cellPadding:1.8,halign:"right"},columnStyles:{0:{halign:"left"}},
     body:st.invs.filter(v=>v.vdc||v.idc||v.vac||v.iac).map(v=>[v.n,f(v.vdc,"V"),f(v.idc,"A"),f(v.vac,"V"),f(v.iac,"A")])});y=doc.lastAutoTable.finalY}
+  if(s.meas==="bats"&&st.bats.some(v=>v.marca||v.soc||v.soh||v.temp)){
+   const f=(x,u)=>x!==""&&x!=null?x+u:"-";
+   doc.autoTable({startY:y+2,margin:{left:M,right:M},head:[["Batería","Marca","SOC","SOH","Temperatura"]],headStyles:{fillColor:[243,245,251],textColor:INK,fontStyle:"bold",fontSize:9},styles:{fontSize:9,cellPadding:1.8,halign:"right"},columnStyles:{0:{halign:"left"},1:{halign:"left"}},
+    body:st.bats.filter(v=>v.marca||v.soc||v.soh||v.temp).map(v=>[v.n,v.marca||"-",f(v.soc," %"),f(v.soh," %"),f(v.temp," °C")])});y=doc.lastAutoTable.finalY}
   if((st.obs[s.id]||"").trim()){
    doc.autoTable({startY:y+1,margin:{left:M,right:M},theme:"plain",styles:{fontSize:9,cellPadding:2,textColor:INK},columnStyles:{0:{fontStyle:"bold",textColor:MUT,cellWidth:30}},body:[["Observaciones",st.obs[s.id].trim()]]});y=doc.lastAutoTable.finalY}
   y+=5;
@@ -452,16 +502,17 @@ async function buildPdf(){
  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont("helvetica","normal");doc.setFontSize(7.5);doc.setTextColor(...MUT);doc.text(`Bikote Solar S.L. · Informe de mantenimiento preventivo · ${st.cliente||""}`,M,291);doc.text(`Página ${i} de ${n}`,W-M,291,{align:"right"})}
  return doc.output("blob");
 }
-$("btnPdf").addEventListener("click",async()=>{
+async function generar(){
  const miss=[];if(!st.cliente)miss.push("cliente");if(!st.tecnico)miss.push("técnico");if(!st.sigT)miss.push("firma del técnico");
  if(miss.length){toast("Falta: "+miss.join(", "));return}
  if(!window.jspdf){toast("No se ha cargado el generador de PDF. Revisa la conexión.");return}
  const b=$("btnPdf");b.disabled=true;b.textContent="Generando…";
  try{pdfBlob=await buildPdf();pdfName=`Mantenimiento_${(st.cliente||"cliente").replace(/[^\wáéíóúñÁÉÍÓÚÑ]+/g,"_")}_${st.fecha}.pdf`;remember();fillLists();marcarHecho();savePdf();
-  $("doneName").textContent=pdfName;$("done").classList.add("show");$("done").scrollIntoView({behavior:"smooth"});toast("Informe generado")}
+  $("doneName").textContent=pdfName;$("done").classList.add("show");$("shareNote").textContent=estadoEnvio();$("done").scrollIntoView({behavior:"smooth"});toast("Informe generado")}
  catch(err){toast("Error al generar el PDF");console.error(err)}
  b.disabled=false;b.textContent="Generar informe PDF";
-});
+}
+$("btnPdf").addEventListener("click",generar);
 // envío / guardado: dentro de Claude usa downloads; fuera, compartir del móvil
 let dl=null;
 if(window.claude&&claude.use){claude.use("downloads").then(d=>{dl=d}).catch(()=>{})}
@@ -471,13 +522,34 @@ async function savePdf(){
  const a=document.createElement("a");a.href=URL.createObjectURL(pdfBlob);a.download=pdfName;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
 }
 $("btnSave").addEventListener("click",savePdf);
-$("btnShare").addEventListener("click",async()=>{
- if(!pdfBlob)return;
+async function compartir(){
+ if(!pdfBlob)return false;
  const file=new File([pdfBlob],pdfName,{type:"application/pdf"});
- if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:pdfName,text:`Checklist de mantenimiento - ${st.cliente} (${fmtDate(st.fecha)})`});return}catch(e){if(e.name==="AbortError")return}}
- $("shareNote").textContent="Este navegador no permite enviar el archivo directamente: guarda el PDF y envíalo por WhatsApp, Teams o correo.";
- savePdf();
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:pdfName,text:`Informe de mantenimiento - ${st.cliente} (${fmtDate(st.fecha)})`});return true}catch(e){if(e.name==="AbortError")return false}}
+ $("shareNote").textContent="Este navegador no permite enviar el archivo directamente: guarda el PDF, envíalo por WhatsApp y después pulsa «Ya lo he enviado a la oficina».";
+ savePdf();return false;
+}
+function estadoEnvio(){const v=visitas.find(x=>x.id===st.visitId);return v&&v.enviado?`Enviado a la oficina el ${fmtDate(v.enviado)}.`:"Pendiente de enviar a la oficina."}
+function marcarEnviado(){const v=visitas.find(x=>x.id===st.visitId);if(!v)return;v.enviado=new Date().toISOString().slice(0,10);saveVisitas();$("shareNote").textContent=estadoEnvio();toast("Enviado. Lo tienes en «Enviados».")}
+$("btnShare").addEventListener("click",async()=>{if(await compartir())marcarEnviado()});
+// envío por correo (servicio de Google Apps Script de la cuenta de informes)
+const MAIL_URL="https://script.google.com/macros/s/AKfycbwT68856uxsPH1Ch6R64Wjkegsh9fcp0cO-ScoSUhDu4ZFiw7AR5uo2r8RLd1fqSgge/exec";
+const MAIL_KEY="567ff25a35eee3b052ab";
+if(MAIL_URL){$("btnMail").style.display="";$("mailNote").style.display="";const w=$("btnShare");w.classList.remove("main");w.style.cssText="";w.textContent="Enviar por WhatsApp";$("waNote").style.display="none"}
+const aB64=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=ko;r.readAsDataURL(b)});
+$("btnMail").addEventListener("click",async()=>{
+ if(!pdfBlob||!MAIL_URL)return;
+ if(navigator.onLine===false){toast("Sin conexión. Queda en «Pendientes de enviar»: envíalo cuando tengas cobertura.");return}
+ const b=$("btnMail");b.disabled=true;b.textContent="Enviando…";
+ try{
+  const r=await fetch(MAIL_URL,{method:"POST",body:JSON.stringify({clave:MAIL_KEY,nombre:pdfName,cliente:st.cliente||"",fecha:fmtDate(st.fecha),tecnico:st.tecnico||"",pdf:await aB64(pdfBlob)})});
+  const j=await r.json();
+  if(j&&j.ok)marcarEnviado();else throw new Error(j&&j.error||"error");
+ }catch(e){console.error(e);toast("No se ha podido enviar. Queda en «Pendientes de enviar»: inténtalo luego o envíalo por WhatsApp.")}
+ b.disabled=false;b.textContent="Enviar a la oficina";
 });
+$("btnShareOther").addEventListener("click",()=>compartir());
+$("btnSent").addEventListener("click",marcarEnviado);
 
 // ---------- visitas (lista del técnico) ----------
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -486,17 +558,25 @@ const dec=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,"+").repla
 const telHref=t=>"tel:"+String(t||"").replace(/[^\d+]/g,"");
 const mapHref=d=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(d||"");
 function saveVisitas(){sv("-visitas",visitas)}
-function cardHTML(v,done){const dr=drafts[v.id];return `<div class="card"><h3>${esc(v.cliente)}${done?`<span class="tag">Realizado ${esc(fmtDate(v.hecho))}</span>`:dr?'<span class="tag d">Empezado</span>':""}</h3>
- <p class="meta">${v.prevista?"Previsto: "+esc(fmtDate(v.prevista)):"Sin fecha prevista"}${v.tecnico?" · "+esc(v.tecnico):""}</p>
- ${v.direccion?`<div><a class="l" href="${esc(mapHref(v.direccion))}" target="_blank" rel="noopener">${esc(v.direccion)}</a></div>`:""}
- ${v.contacto||v.telefono?`<div>${esc(v.contacto||"")}${v.telefono?` · <a class="l" href="${esc(telHref(v.telefono))}">${esc(v.telefono)}</a>`:""}</div>`:""}
- ${v.notas?`<div class="nota">${esc(v.notas)}</div>`:""}
- <div class="acts">${done?`<button type="button" class="btn" data-reopen="${esc(v.id)}">Volver a abrir</button>`:`<button type="button" class="btn pri" data-open="${esc(v.id)}">${dr?"Continuar checklist":"Empezar checklist"}</button>`}</div></div>`}
+function cardHTML(v,modo){const dr=drafts[v.id];
+ const tag=modo==="env"?`<span class="tag">Enviado ${esc(fmtDate(v.enviado))}</span>`:modo==="envio"?`<span class="tag d">Sin enviar</span>`:dr?'<span class="tag d">Empezado</span>':"";
+ const acts=modo==="pend"?`<button type="button" class="btn pri" data-open="${esc(v.id)}">${dr?"Continuar checklist":"Empezar checklist"}</button>`
+  :modo==="envio"?`<button type="button" class="btn pri" data-send="${esc(v.id)}">Enviar informe</button>`
+  :`<button type="button" class="btn" data-send="${esc(v.id)}">Ver o reenviar</button><button type="button" class="btn" data-delv="${esc(v.id)}" style="flex:0 0 auto;color:var(--bad)">Borrar</button>`;
+ return `<div class="card"><h3>${esc(v.cliente)}${tag}</h3>
+ <p class="meta">${modo==="pend"?(v.prevista?"Previsto: "+esc(fmtDate(v.prevista)):"Sin fecha prevista"):"Realizado: "+esc(fmtDate(v.hecho))}${v.tecnico?" · "+esc(v.tecnico):""}</p>
+ ${modo==="pend"&&v.direccion?`<div><a class="l" href="${esc(mapHref(v.direccion))}" target="_blank" rel="noopener">${esc(v.direccion)}</a></div>`:""}
+ ${modo==="pend"&&(v.contacto||v.telefono)?`<div>${esc(v.contacto||"")}${v.telefono?` · <a class="l" href="${esc(telHref(v.telefono))}">${esc(v.telefono)}</a>`:""}</div>`:""}
+ ${modo==="pend"&&v.notas?`<div class="nota">${esc(v.notas)}</div>`:""}
+ <div class="acts">${acts}</div></div>`}
 function renderLista(){
  const pend=visitas.filter(v=>!v.hecho).sort((a,b)=>(a.prevista||"9").localeCompare(b.prevista||"9"));
- const hechos=visitas.filter(v=>v.hecho).sort((a,b)=>b.hecho.localeCompare(a.hecho)).slice(0,30);
- $("pend").innerHTML=pend.length?pend.map(v=>cardHTML(v,false)).join(""):'<div class="empty">No tienes mantenimientos pendientes.<br>Cuando la oficina te envíe un enlace, ábrelo y aparecerán aquí.</div>';
- $("hechos").innerHTML=hechos.map(v=>cardHTML(v,true)).join("");$("hechosWrap").style.display=hechos.length?"":"none";
+ const envio=visitas.filter(v=>v.hecho&&!v.enviado).sort((a,b)=>b.hecho.localeCompare(a.hecho));
+ const env=visitas.filter(v=>v.hecho&&v.enviado).sort((a,b)=>b.enviado.localeCompare(a.enviado));
+ $("pend").innerHTML=pend.length?pend.map(v=>cardHTML(v,"pend")).join(""):'<div class="empty">No tienes mantenimientos pendientes.<br>Cuando la oficina te envíe un enlace, ábrelo o pégalo arriba.</div>';
+ $("porEnviar").innerHTML=envio.map(v=>cardHTML(v,"envio")).join("");$("envioWrap").style.display=envio.length?"":"none";
+ $("hechos").innerHTML=env.map(v=>cardHTML(v,"env")).join("");$("hechosWrap").style.display=env.length?"":"none";
+ $("hechosWrap").querySelector("summary").textContent=`Enviados (${env.length})`;
 }
 function abrir(v){
  const id=v?v.id:"libre";
@@ -513,13 +593,37 @@ function renderFicha(){
  $("datosEdit").style.display=st.visitId?"none":"";
  $("ficha").innerHTML=st.visitId?`<dl><dt>Cliente</dt><dd>${esc(st.cliente)}</dd><dt>Dirección</dt><dd>${st.direccion?`<a class="l" style="color:inherit" href="${esc(mapHref(st.direccion))}" target="_blank" rel="noopener">${esc(st.direccion)}</a>`:"-"}</dd><dt>Contacto</dt><dd>${esc(st.contacto||"-")}</dd><dt>Teléfono</dt><dd>${st.telefono?`<a href="${esc(telHref(st.telefono))}">${esc(st.telefono)}</a>`:"-"}</dd></dl>${st.notas?`<div class="card" style="padding:0;border:0;margin:8px 0 0"><div class="nota">${esc(st.notas)}</div></div>`:""}`:"";
 }
-function marcarHecho(){if(!st.visitId)return;const v=visitas.find(x=>x.id===st.visitId);if(v){v.hecho=new Date().toISOString().slice(0,10);saveVisitas()}}
-document.addEventListener("click",e=>{const b=e.target.closest("[data-open],[data-reopen],[data-odel]");if(!b)return;
+function marcarHecho(){const hoy=new Date().toISOString().slice(0,10);
+ if(!st.visitId){const id=uid();visitas.push({id,cliente:st.cliente,direccion:st.direccion,contacto:"",telefono:"",notas:"",prevista:"",tecnico:st.tecnico,hecho:hoy,enviado:""});
+  st.visitId=id;drafts[id]=st;delete drafts.libre;delete mem["-d-libre"];if(DB.db)DB.del("-d-libre");sv("-d-"+id,JSON.parse(JSON.stringify(st)));saveVisitas();return}
+ const v=visitas.find(x=>x.id===st.visitId);if(v){v.hecho=hoy;saveVisitas()}}
+let delArm=null;
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-open],[data-send],[data-delv],[data-odel]");if(!b)return;
  if(b.dataset.open){abrir(visitas.find(v=>v.id===b.dataset.open))}
- if(b.dataset.reopen){const v=visitas.find(x=>x.id===b.dataset.reopen);v.hecho="";saveVisitas();renderLista()}
+ if(b.dataset.send){abrir(visitas.find(v=>v.id===b.dataset.send));await generar()}
+ if(b.dataset.delv){const v=visitas.find(x=>x.id===b.dataset.delv);if(!v)return;
+  $("dlgP").textContent=`Se borrará el informe de «${v.cliente}» (realizado el ${fmtDate(v.hecho)}) de este móvil, con sus fotos. No se puede recuperar.`;
+  delArm=v.id;$("dlgPaso1").style.display="";$("dlgPaso2").style.display="none";$("dlg").style.display="flex";$("dlgNo").focus()}
  if(b.dataset.odel){oLista.splice(+b.dataset.odel,1);sv("-ofi-lista",oLista);renderOfi()}});
 $("btnLibre").addEventListener("click",()=>abrir(null));
-function importar(t){try{const arr=dec(t);let n=0;for(const v of arr){if(!v||!v.id||!v.cliente)continue;const ex=visitas.find(x=>x.id===v.id);if(ex){if(!ex.hecho)Object.assign(ex,v)}else{visitas.push(Object.assign({hecho:""},v));n++}}saveVisitas();toast(n?`${n} mantenimiento${n>1?"s":""} añadido${n>1?"s":""} a tu lista`:"Lista actualizada")}catch(e){toast("El enlace no es válido o está incompleto")}}
+function cerrarDlg(){$("dlg").style.display="none";delArm=null}
+// código de borrado: distinto para cada informe; Lili lo obtiene con su página de códigos
+const SK="da8c0243636c0b5a";
+const fnv=t=>{let h=0x811c9dc5;for(const ch of t){h^=ch.charCodeAt(0);h=Math.imul(h,0x01000193)>>>0}return h};
+const refDe=id=>{const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let h=fnv("ref"+id),r="";for(let i=0;i<4;i++){r+=A.charAt(h%32);h=Math.floor(h/32)}return r};
+const codigoDe=ref=>String(fnv(SK+ref.toUpperCase())%10000).padStart(4,"0");
+$("dlgNo").addEventListener("click",cerrarDlg);$("dlgNo2").addEventListener("click",cerrarDlg);
+$("dlg").addEventListener("click",e=>{if(e.target.id==="dlg")cerrarDlg()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("dlg").style.display==="flex")cerrarDlg()});
+$("dlgSi").addEventListener("click",()=>{if(!delArm)return cerrarDlg();
+ $("dlgRef").textContent=refDe(delArm);$("dlgCod").value="";$("dlgErr").textContent="";$("dlgPaso1").style.display="none";$("dlgPaso2").style.display="";$("dlgCod").focus()});
+$("dlgBorrar").addEventListener("click",()=>{const id=delArm;if(!id)return cerrarDlg();
+ if($("dlgCod").value.trim()!==codigoDe(refDe(id))){$("dlgErr").textContent="Código incorrecto. No se ha borrado nada.";return}
+ visitas=visitas.filter(v=>v.id!==id);saveVisitas();delete drafts[id];delete mem["-d-"+id];if(DB.db)DB.del("-d-"+id);cerrarDlg();renderLista();toast("Informe borrado de este móvil")});
+function pegar(t){const m=String(t||"").match(/#v=([A-Za-z0-9_-]+)/);if(!m){toast("No encuentro un enlace de mantenimientos en lo pegado");return false}importar(m[1]);renderLista();$("pegarBox").style.display="none";$("pegarTxt").value="";return true}
+$("btnPegar").addEventListener("click",async()=>{try{const t=await navigator.clipboard.readText();if(t&&pegar(t))return}catch(e){}$("pegarBox").style.display="";$("pegarTxt").focus()});
+$("btnPegarOk").addEventListener("click",()=>pegar($("pegarTxt").value));
+function importar(t){try{const arr=dec(t);let n=0;for(const v of arr){if(!v||!v.id||!v.cliente)continue;const ex=visitas.find(x=>x.id===v.id);if(ex){if(!ex.hecho)Object.assign(ex,v)}else{visitas.push(Object.assign({hecho:"",enviado:""},v));n++}}saveVisitas();toast(n?`${n} mantenimiento${n>1?"s":""} añadido${n>1?"s":""} a tu lista`:"Lista actualizada")}catch(e){toast("El enlace no es válido o está incompleto")}}
 // ---------- modo oficina ----------
 let oLista=[];
 const OF=["cliente","direccion","contacto","telefono","prevista","tecnico","notas"];
