@@ -110,6 +110,27 @@ details summary{cursor:pointer;font-weight:700;color:var(--mut);min-height:44px;
 #done .acts button{min-height:50px}
 .note{font-size:13.5px;color:var(--mut);margin:6px 0 0}
 .prog{font-size:14px;color:var(--mut);font-weight:600}
+.who{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 4px 6px;font-size:15px}
+.who .btn{padding:0 14px;min-height:40px;font-size:14px}
+.lnk{font:inherit;font-size:14px;background:none;border:0;color:var(--blue);font-weight:700;cursor:pointer;padding:6px 2px;text-decoration:underline}
+:root[data-theme=dark] .lnk{color:#9fb0ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .lnk{color:#9fb0ff}}
+.red{margin:0 4px 8px;font-size:14px;font-weight:700;color:var(--rev)}
+.red:empty{display:none}
+h2.sh{margin:22px 4px 10px;justify-content:flex-start;gap:6px}
+h2.sh .cnt{color:var(--mut);font-weight:600;font-size:16px}
+.card.curso{background:color-mix(in srgb,var(--card) 45%,var(--bg));border-style:dashed}
+.card.curso h3{color:var(--mut)}
+.card.curso.mio{border-color:color-mix(in srgb,var(--blue) 45%,var(--line))}
+.card.env{padding:12px 16px}
+.card.env .meta{margin:0}
+.tag.late{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.tag.me{background:color-mix(in srgb,var(--blue) 18%,transparent);color:var(--blue)}
+:root[data-theme=dark] .tag.me{color:#9fb0ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tag.me{color:#9fb0ff}}
+.tag.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.card h3 .tag{margin:2px 4px 2px 0}
+input[readonly]{opacity:.8}
 @media (max-width:600px){.g2{grid-template-columns:minmax(0,1fr)}.meas .row{grid-template-columns:repeat(2,minmax(0,1fr))}header h1{font-size:23px;max-width:100%}}
 @media (prefers-reduced-motion:reduce){#msg{transition:none}}
 </style>
@@ -126,47 +147,73 @@ details summary{cursor:pointer;font-weight:700;color:var(--mut);min-height:44px;
 <nav id="nav" class="ck"></nav>
 <main>
   <div id="vLista">
-    <h2 style="margin:6px 4px 12px">Mis mantenimientos</h2>
-    <div class="card" style="padding:12px 14px">
-      <p class="note" style="margin:0 0 8px">¿Te han mandado mantenimientos por WhatsApp? Copia el enlace (mantén pulsado › Copiar) y pégalo aquí.</p>
-      <button type="button" class="btn" id="btnPegar" style="width:100%">Pegar enlace de la oficina</button>
-      <div id="pegarBox" style="display:none;margin-top:8px"><textarea id="pegarTxt" placeholder="Pega aquí el enlace" style="min-height:60px"></textarea><button type="button" class="btn pri" id="btnPegarOk" style="width:100%;margin-top:8px">Añadir a mi lista</button></div>
+    <div id="lSetup" style="display:none">
+      <section>
+        <h2>Bienvenido</h2>
+        <p class="note" style="margin-top:-6px">Solo la primera vez. Pide el código del equipo a la oficina.</p>
+        <label class="f" for="setCod">Código del equipo</label>
+        <input type="text" id="setCod" inputmode="numeric" autocomplete="off" style="text-align:center;font-size:22px;letter-spacing:4px">
+        <button type="button" class="btn pri" id="setCodOk" style="width:100%;margin-top:12px">Continuar</button>
+        <p class="note" id="setCodErr" style="color:var(--bad);font-weight:700"></p>
+      </section>
     </div>
-    <div id="pend"></div>
-    <div id="envioWrap"><h2 style="margin:22px 4px 12px">Pendientes de enviar</h2><div id="porEnviar"></div></div>
-    <details id="hechosWrap"><summary>Enviados</summary><div id="hechos"></div></details>
-    <div class="foot"><button type="button" class="btn sec" id="btnLibre">+ Mantenimiento sin preparar desde oficina</button></div>
-    <p class="note" style="text-align:center">Todo se guarda automáticamente en este móvil, fotos incluidas, aunque cierres la app o se quede sin cobertura. Los informes enviados se quedan en «Enviados» hasta que los borres.</p>
-    <div class="foot"><a href="#oficina">Modo oficina</a></div>
+    <div id="lQuien" style="display:none">
+      <section>
+        <h2>¿Quién eres?</h2>
+        <p class="note" style="margin-top:-6px">Tu nombre saldrá en los mantenimientos que cojas y en la firma del informe.</p>
+        <div id="quienBtns" style="display:grid;gap:8px;margin-top:10px"></div>
+        <label class="f" for="quienOtro">¿No sales? Escribe tu nombre</label>
+        <input type="text" id="quienOtro" autocomplete="name">
+        <button type="button" class="btn" id="quienOtroOk" style="width:100%;margin-top:8px">Soy yo</button>
+      </section>
+    </div>
+    <div id="lMain" style="display:none">
+      <div class="who"><span>Hola, <b id="yo"></b> · <button type="button" class="lnk" id="cambiarYo">No soy yo</button></span><button type="button" class="btn" id="btnRefresh">Actualizar</button></div>
+      <p class="red" id="red"></p>
+      <h2 class="sh">Por hacer <span class="cnt" id="cPend"></span></h2>
+      <p class="note" style="margin:-6px 4px 10px">Toca «Me lo quedo» en el que vayas a hacer. Así el resto sabe que lo llevas tú.</p>
+      <div id="lPend"></div>
+      <h2 class="sh">En curso <span class="cnt" id="cCurso"></span></h2>
+      <div id="lCurso"></div>
+      <h2 class="sh">Enviados a la oficina <span class="cnt" id="cEnv"></span></h2>
+      <div id="lEnv"></div>
+      <div class="foot"><button type="button" class="btn sec" id="btnLibre">+ Mantenimiento que no está en la lista</button></div>
+      <p class="note" style="text-align:center">Lo que rellenas se guarda en este móvil aunque cierres la app o no tengas cobertura.</p>
+      <div class="foot"><a href="#oficina">Modo oficina</a></div>
+    </div>
   </div>
   <div id="vOfi">
-    <section>
-      <h2>Preparar mantenimientos</h2>
-      <p class="note" style="margin-top:-6px">Rellena los datos y añade cada visita a la lista. Al final envía el enlace al técnico: al abrirlo le aparecerán en «Mis mantenimientos».</p>
-      <label class="f" for="o-cliente">Cliente</label><input type="text" id="o-cliente" list="o-clientes" autocomplete="off"><datalist id="o-clientes"></datalist>
-      <label class="f" for="o-direccion">Dirección de la instalación</label><input type="text" id="o-direccion">
-      <div class="g2">
-        <div><label class="f" for="o-contacto">Persona de contacto</label><input type="text" id="o-contacto"></div>
-        <div><label class="f" for="o-telefono">Teléfono</label><input type="text" id="o-telefono" inputmode="tel"></div>
-        <div><label class="f" for="o-prevista">Fecha prevista</label><input type="date" id="o-prevista"></div>
-        <div><label class="f" for="o-tecnico">Técnico</label><input type="text" id="o-tecnico"></div>
-      </div>
-      <label class="f" for="o-notas">Notas para el técnico</label>
-      <textarea id="o-notas" placeholder="Acceso a cubierta, medio de elevación, llaves, avisar antes de ir…"></textarea>
-      <button type="button" class="btn pri" id="o-add" style="width:100%;margin-top:12px">Añadir a la lista</button>
-    </section>
-    <section>
-      <h2>Lista para enviar <span class="prog" id="o-count"></span></h2>
-      <div id="o-list"></div>
-      <div class="acts" style="display:grid;gap:8px;margin-top:10px">
-        <button type="button" class="btn pri" id="o-share">Enviar enlace al técnico</button>
-        <button type="button" class="btn" id="o-copy">Copiar enlace</button>
-      </div>
-      <textarea id="o-link" class="ofi-link" readonly style="margin-top:10px;display:none"></textarea>
-      <p class="note">El enlace lleva los datos dentro; no se guardan en ningún servidor. Cuando lo hayas enviado puedes vaciar la lista.</p>
-      <button type="button" class="btn" id="o-clear" style="width:100%;margin-top:8px">Vaciar lista</button>
-    </section>
-    <div class="foot"><a href="#">‹ Volver a Mis mantenimientos</a></div>
+    <div id="oLogin" style="display:none">
+      <section>
+        <h2>Modo oficina</h2>
+        <label class="f" for="oPass">Contraseña de oficina</label>
+        <input type="password" id="oPass" autocomplete="current-password">
+        <button type="button" class="btn pri" id="oPassOk" style="width:100%;margin-top:12px">Entrar</button>
+        <p class="note" id="oPassErr" style="color:var(--bad);font-weight:700"></p>
+      </section>
+      <div class="foot"><a href="#">‹ Volver a la lista</a></div>
+    </div>
+    <div id="oMain" style="display:none">
+      <section id="oForm">
+        <h2 id="oFormT">Añadir mantenimiento</h2>
+        <label class="f" for="o-cliente">Cliente</label><input type="text" id="o-cliente" list="o-clientes" autocomplete="off"><datalist id="o-clientes"></datalist>
+        <label class="f" for="o-direccion">Dirección de la instalación</label><input type="text" id="o-direccion">
+        <div class="g2">
+          <div><label class="f" for="o-contacto">Persona de contacto</label><input type="text" id="o-contacto"></div>
+          <div><label class="f" for="o-telefono">Teléfono</label><input type="text" id="o-telefono" inputmode="tel"></div>
+        </div>
+        <label class="f" for="o-mes">Mes del mantenimiento</label><select id="o-mes"></select>
+        <label class="f" for="o-notas">Notas para el técnico</label>
+        <textarea id="o-notas" placeholder="Acceso a cubierta, medio de elevación, llaves, avisar antes de ir…"></textarea>
+        <button type="button" class="btn pri" id="o-save" style="width:100%;margin-top:12px">Añadir a la lista</button>
+        <button type="button" class="btn" id="o-cancel" style="width:100%;margin-top:8px;display:none">Cancelar</button>
+      </section>
+      <div class="who"><span class="prog" id="oRed"></span><button type="button" class="btn" id="oRefresh">Actualizar</button></div>
+      <h2 class="sh">Por hacer <span class="cnt" id="ocPend"></span></h2><div id="oPend"></div>
+      <h2 class="sh">En curso <span class="cnt" id="ocCurso"></span></h2><div id="oCurso"></div>
+      <h2 class="sh">Enviados <span class="cnt" id="ocEnv"></span></h2><div id="oEnv"></div>
+      <div class="foot"><a href="#">‹ Volver a la lista</a> · <button type="button" class="lnk" id="oSalir">Cerrar modo oficina en este equipo</button></div>
+    </div>
   </div>
   <section id="s-datos" class="ck">
     <h2>Datos de la visita</h2>
@@ -229,24 +276,12 @@ details summary{cursor:pointer;font-weight:700;color:var(--mut);min-height:44px;
 </div>
 <div id="msg" role="status"></div>
 <div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT" style="display:none;position:fixed;inset:0;z-index:20;background:rgba(10,15,40,.55);align-items:center;justify-content:center;padding:20px">
-  <div style="background:var(--card);color:var(--ink);border-radius:16px;padding:22px;max-width:360px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)">
-    <h2 id="dlgT" style="margin:0 0 8px;font-size:19px">¿Quieres borrar este informe?</h2>
-    <div id="dlgPaso1">
-      <p id="dlgP" style="margin:0 0 18px;font-size:15px;color:var(--mut)"></p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <button type="button" class="btn" id="dlgNo">No, cancelar</button>
-        <button type="button" class="btn" id="dlgSi" style="background:var(--bad);border-color:var(--bad);color:#fff">Sí, borrar</button>
-      </div>
-    </div>
-    <div id="dlgPaso2" style="display:none">
-      <p style="margin:0 0 8px;font-size:15px;color:var(--mut)">Para borrarlo hace falta el código de borrado. Pídeselo a Lili indicándole esta referencia:</p>
-      <p id="dlgRef" style="margin:0 0 12px;font-size:28px;font-weight:800;letter-spacing:4px;text-align:center"></p>
-      <input type="text" id="dlgCod" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Código de 4 cifras" style="text-align:center;font-size:20px;letter-spacing:6px">
-      <p id="dlgErr" style="margin:6px 0 0;min-height:20px;font-size:14px;color:var(--bad);font-weight:700"></p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
-        <button type="button" class="btn" id="dlgNo2">Cancelar</button>
-        <button type="button" class="btn" id="dlgBorrar" style="background:var(--bad);border-color:var(--bad);color:#fff">Borrar</button>
-      </div>
+  <div style="background:var(--card);color:var(--ink);border-radius:16px;padding:22px;max-width:380px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)">
+    <h2 id="dlgT" style="margin:0 0 8px;font-size:19px"></h2>
+    <p id="dlgP" style="margin:0 0 18px;font-size:15px;color:var(--mut)"></p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <button type="button" class="btn" id="dlgNo">No, cancelar</button>
+      <button type="button" class="btn" id="dlgSi"></button>
     </div>
   </div>
 </div>
@@ -323,7 +358,7 @@ let visitas=[],drafts={},persistente=false;
 async function loadAll(){
  const ok=await DB.open();if(ok)Object.assign(mem,await DB.all());
  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(KEY)){const kk=k.slice(KEY.length);if(mem[kk]===undefined){try{mem[kk]=JSON.parse(localStorage.getItem(k));if(ok)DB.put(kk,mem[kk])}catch(e){}}}}
- visitas=ld("-visitas",[]);oLista=ld("-ofi-lista",[]);
+ visitas=ld("-visitas",[]);
  for(const k in mem)if(k.startsWith("-d-"))drafts[k.slice(3)]=mem[k];
  // los realizados antes de esta versión ya se enviaron: pasan a «Enviados»
  let mig=false;for(const v of visitas)if(v.hecho&&v.enviado===undefined){v.enviado=v.hecho;mig=true}
@@ -529,135 +564,226 @@ async function compartir(){
  $("shareNote").textContent="Este navegador no permite enviar el archivo directamente: guarda el PDF, envíalo por WhatsApp y después pulsa «Ya lo he enviado a la oficina».";
  savePdf();return false;
 }
-function estadoEnvio(){const v=visitas.find(x=>x.id===st.visitId);return v&&v.enviado?`Enviado a la oficina el ${fmtDate(v.enviado)}.`:"Pendiente de enviar a la oficina."}
-function marcarEnviado(){const v=visitas.find(x=>x.id===st.visitId);if(!v)return;v.enviado=new Date().toISOString().slice(0,10);saveVisitas();$("shareNote").textContent=estadoEnvio();toast("Enviado. Lo tienes en «Enviados».")}
-$("btnShare").addEventListener("click",async()=>{if(await compartir())marcarEnviado()});
-// envío por correo (servicio de Google Apps Script de la cuenta de informes)
+// ---------- servicio de Google: envío por correo y lista compartida ----------
 const MAIL_URL="https://script.google.com/macros/s/AKfycbwT68856uxsPH1Ch6R64Wjkegsh9fcp0cO-ScoSUhDu4ZFiw7AR5uo2r8RLd1fqSgge/exec";
 const MAIL_KEY="567ff25a35eee3b052ab";
-if(MAIL_URL){$("btnMail").style.display="";$("mailNote").style.display="";const w=$("btnShare");w.classList.remove("main");w.style.cssText="";w.textContent="Enviar por WhatsApp";$("waNote").style.display="none"}
+{$("btnMail").style.display="";$("mailNote").style.display="";const w=$("btnShare");w.classList.remove("main");w.style.cssText="";w.textContent="Enviar por WhatsApp";$("waNote").style.display="none"}
 const aB64=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=ko;r.readAsDataURL(b)});
-$("btnMail").addEventListener("click",async()=>{
- if(!pdfBlob||!MAIL_URL)return;
- if(navigator.onLine===false){toast("Sin conexión. Queda en «Pendientes de enviar»: envíalo cuando tengas cobertura.");return}
- const b=$("btnMail");b.disabled=true;b.textContent="Enviando…";
- try{
-  const r=await fetch(MAIL_URL,{method:"POST",body:JSON.stringify({clave:MAIL_KEY,nombre:pdfName,cliente:st.cliente||"",fecha:fmtDate(st.fecha),tecnico:st.tecnico||"",pdf:await aB64(pdfBlob)})});
-  const j=await r.json();
-  if(j&&j.ok)marcarEnviado();else throw new Error(j&&j.error||"error");
- }catch(e){console.error(e);toast("No se ha podido enviar. Queda en «Pendientes de enviar»: inténtalo luego o envíalo por WhatsApp.")}
- b.disabled=false;b.textContent="Enviar a la oficina";
-});
-$("btnShareOther").addEventListener("click",()=>compartir());
-$("btnSent").addEventListener("click",marcarEnviado);
-
-// ---------- visitas (lista del técnico) ----------
+async function api(body){const r=await fetch(MAIL_URL,{method:"POST",body:JSON.stringify(body)});return r.json()}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-const dec=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,"+").replace(/_/g,"/")))));
+const hoyIso=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const mesAct=()=>hoyIso().slice(0,7);
+const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const mesTxt=m=>{if(!/^\d{4}-\d{2}/.test(m||""))return"Sin mes";const[y,mm]=m.split("-");const t=MESES[+mm-1]+" "+y;return t[0].toUpperCase()+t.slice(1)};
+const isoFecha=s=>s?fmtDate(String(s).slice(0,10)):"";
 const telHref=t=>"tel:"+String(t||"").replace(/[^\d+]/g,"");
 const mapHref=d=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(d||"");
-function saveVisitas(){sv("-visitas",visitas)}
-function cardHTML(v,modo){const dr=drafts[v.id];
- const tag=modo==="env"?`<span class="tag">Enviado ${esc(fmtDate(v.enviado))}</span>`:modo==="envio"?`<span class="tag d">Sin enviar</span>`:dr?'<span class="tag d">Empezado</span>':"";
- const acts=modo==="pend"?`<button type="button" class="btn pri" data-open="${esc(v.id)}">${dr?"Continuar checklist":"Empezar checklist"}</button>`
-  :modo==="envio"?`<button type="button" class="btn pri" data-send="${esc(v.id)}">Enviar informe</button>`
-  :`<button type="button" class="btn" data-send="${esc(v.id)}">Ver o reenviar</button><button type="button" class="btn" data-delv="${esc(v.id)}" style="flex:0 0 auto;color:var(--bad)">Borrar</button>`;
- return `<div class="card"><h3>${esc(v.cliente)}${tag}</h3>
- <p class="meta">${modo==="pend"?(v.prevista?"Previsto: "+esc(fmtDate(v.prevista)):"Sin fecha prevista"):"Realizado: "+esc(fmtDate(v.hecho))}${v.tecnico?" · "+esc(v.tecnico):""}</p>
- ${modo==="pend"&&v.direccion?`<div><a class="l" href="${esc(mapHref(v.direccion))}" target="_blank" rel="noopener">${esc(v.direccion)}</a></div>`:""}
- ${modo==="pend"&&(v.contacto||v.telefono)?`<div>${esc(v.contacto||"")}${v.telefono?` · <a class="l" href="${esc(telHref(v.telefono))}">${esc(v.telefono)}</a>`:""}</div>`:""}
- ${modo==="pend"&&v.notas?`<div class="nota">${esc(v.notas)}</div>`:""}
- <div class="acts">${acts}</div></div>`}
-function renderLista(){
- const pend=visitas.filter(v=>!v.hecho).sort((a,b)=>(a.prevista||"9").localeCompare(b.prevista||"9"));
- const envio=visitas.filter(v=>v.hecho&&!v.enviado).sort((a,b)=>b.hecho.localeCompare(a.hecho));
- const env=visitas.filter(v=>v.hecho&&v.enviado).sort((a,b)=>b.enviado.localeCompare(a.enviado));
- $("pend").innerHTML=pend.length?pend.map(v=>cardHTML(v,"pend")).join(""):'<div class="empty">No tienes mantenimientos pendientes.<br>Cuando la oficina te envíe un enlace, ábrelo o pégalo arriba.</div>';
- $("porEnviar").innerHTML=envio.map(v=>cardHTML(v,"envio")).join("");$("envioWrap").style.display=envio.length?"":"none";
- $("hechos").innerHTML=env.map(v=>cardHTML(v,"env")).join("");$("hechosWrap").style.display=env.length?"":"none";
- $("hechosWrap").querySelector("summary").textContent=`Enviados (${env.length})`;
+
+// configuración y datos guardados en este móvil
+let cfg={},cache={items:[],tecnicos:[],t:""},loc={},cola=[];
+function guardaCfg(){sv("-cfg",cfg)}
+function guardaLoc(){sv("-loc",loc)}
+function guardaCola(){sv("-cola",cola)}
+function guardaCache(){sv("-cache",cache)}
+function migrar(){ // listas de versiones anteriores (enlaces por WhatsApp)
+ const old=ld("-visitas",[]);if(!old.length||ld("-migrado",false))return;
+ for(const v of old){if(loc[v.id])continue;
+  if(v.hecho||drafts[v.id])loc[v.id]={libre:true,cliente:v.cliente,direccion:v.direccion||"",contacto:v.contacto||"",telefono:v.telefono||"",notas:v.notas||"",fecha:v.hecho||"",hecho:v.hecho||"",enviado:v.enviado||""}}
+ guardaLoc();sv("-migrado",true)}
+
+// ---------- lista compartida ----------
+let cargando=false;
+async function cargar(silencio){
+ if(!cfg.equipo||cargando)return;cargando=true;$("btnRefresh").disabled=true;
+ try{await vaciarCola();
+  const j=await api({accion:"lista",equipo:cfg.equipo});
+  if(!j.ok){if(j.error==="codigo"){cfg.equipo="";guardaCfg();toast("El código del equipo ha cambiado. Pídeselo a la oficina.");route()}else throw new Error(j.error);return}
+  cache={items:j.items||[],tecnicos:j.tecnicos||[],t:new Date().toISOString()};aplicarCola();guardaCache();$("red").textContent="";
+  if(!silencio)toast("Lista actualizada")}
+ catch(e){console.error(e);$("red").textContent=`Sin conexión: ves la lista de ${cache.t?fmtDate(cache.t.slice(0,10))+" a las "+new Date(cache.t).toTimeString().slice(0,5):"la última vez"}. Lo que hagas se guarda y se envía cuando haya cobertura.`}
+ finally{cargando=false;$("btnRefresh").disabled=false;if(document.body.classList.contains("v-lista"))renderLista()}
 }
+function aplicarOp(op){const it=cache.items.find(x=>x.id===op.id);
+ if(op.accion==="coger"&&it&&it.estado!=="Enviado"){it.estado="En curso";it.tecnico=op.tecnico}
+ if(op.accion==="soltar"&&it&&it.estado!=="Enviado"){it.estado="Pendiente";it.tecnico=""}
+ if(op.accion==="enviado"){if(it){it.estado="Enviado";it.tecnico=op.tecnico;it.enviado=it.enviado||new Date().toISOString()}}}
+function aplicarCola(){cola.forEach(aplicarOp)}
+async function vaciarCola(){
+ while(cola.length){const op=cola[0];
+  const j=await api(Object.assign({equipo:cfg.equipo},op)); // si falla la red, lanza y la cola se queda
+  if(!j.ok&&j.error==="ocupado")toast(`«${j.item&&j.item.cliente}» ya lo había cogido ${j.item&&j.item.tecnico}.`);
+  cola.shift();guardaCola()}
+}
+async function operar(op){ // coger / soltar / enviado: al momento si hay cobertura; si no, en cola
+ aplicarOp(op);guardaCache();
+ try{const j=await api(Object.assign({equipo:cfg.equipo},op));
+  if(j.ok){if(j.item){const i=cache.items.findIndex(x=>x.id===j.item.id);if(i>=0)cache.items[i]=j.item;else cache.items.push(j.item);guardaCache()}return j}
+  if(j.error==="ocupado"&&j.item){const i=cache.items.findIndex(x=>x.id===j.item.id);if(i>=0)cache.items[i]=j.item;guardaCache()}
+  return j}
+ catch(e){cola.push(op);guardaCola();toast("Sin cobertura: se guardará en la lista cuando vuelvas a tener conexión.");return{ok:true,offline:true}}
+}
+addEventListener("online",()=>cargar(true));
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&document.body.classList.contains("v-lista"))cargar(true)});
+
+function todos(){ // lista del servidor + lo hecho en este móvil que aún no está en ella
+ const out=cache.items.map(x=>Object.assign({},x));
+ for(const id in loc){const l=loc[id];if(!l.libre||out.some(x=>x.id===id))continue;
+  out.push({id,cliente:l.cliente,direccion:l.direccion,contacto:l.contacto||"",telefono:l.telefono||"",notas:l.notas||"",mes:(l.fecha||"").slice(0,7),estado:l.enviado?"Enviado":"En curso",tecnico:cfg.yo,enviado:l.enviado||"",soloMovil:true})}
+ return out}
+const ordPend=(a,b)=>(a.mes||"9999").localeCompare(b.mes||"9999")||a.cliente.localeCompare(b.cliente);
+function tagMes(v){if(!v.mes)return"";const late=v.estado!=="Enviado"&&v.mes<mesAct();return`<span class="tag${late?" late":""}">${late?"Atrasado · ":""}${esc(mesTxt(v.mes))}</span>`}
+function datosHTML(v){return`${v.direccion?`<div><a class="l" href="${esc(mapHref(v.direccion))}" target="_blank" rel="noopener">${esc(v.direccion)}</a></div>`:""}
+ ${v.contacto||v.telefono?`<div>${esc(v.contacto||"")}${v.telefono?`${v.contacto?" · ":""}<a class="l" href="${esc(telHref(v.telefono))}">${esc(v.telefono)}</a>`:""}</div>`:""}
+ ${v.notas?`<div class="nota">${esc(v.notas)}</div>`:""}`}
+function renderLista(){
+ $("yo").textContent=cfg.yo||"";
+ const all=todos();
+ const pend=all.filter(v=>v.estado!=="En curso"&&v.estado!=="Enviado").sort(ordPend);
+ const curso=all.filter(v=>v.estado==="En curso").sort((a,b)=>(b.tecnico===cfg.yo)-(a.tecnico===cfg.yo)||ordPend(a,b));
+ const env=all.filter(v=>v.estado==="Enviado").sort((a,b)=>String(b.enviado).localeCompare(String(a.enviado)));
+ $("cPend").textContent=`(${pend.length})`;$("cCurso").textContent=`(${curso.length})`;$("cEnv").textContent=`(${env.length})`;
+ $("lPend").innerHTML=pend.length?pend.map(v=>`<div class="card"><h3>${esc(v.cliente)} ${tagMes(v)}</h3>${datosHTML(v)}
+  <div class="acts"><button type="button" class="btn pri" data-coger="${esc(v.id)}">Me lo quedo</button></div></div>`).join(""):'<div class="empty">No hay mantenimientos por hacer.</div>';
+ $("lCurso").innerHTML=curso.length?curso.map(v=>{const mio=v.tecnico===cfg.yo,l=loc[v.id]||{},hecho=l.hecho&&!l.enviado;
+  return`<div class="card curso${mio?" mio":""}"><h3>${esc(v.cliente)} ${mio?'<span class="tag me">Lo llevas tú</span>':`<span class="tag">Lo lleva ${esc(v.tecnico||"otro técnico")}</span>`}${hecho?'<span class="tag d">Informe hecho, sin enviar</span>':""}</h3>
+  ${mio?datosHTML(v):`<p class="meta">${esc(v.direccion||"")}</p>`}
+  <div class="acts">${mio?(hecho?`<button type="button" class="btn pri" data-send="${esc(v.id)}">Enviar informe</button>`:`<button type="button" class="btn pri" data-open="${esc(v.id)}">${drafts[v.id]?"Continuar checklist":"Empezar checklist"}</button>`)+(v.soloMovil?"":`<button type="button" class="btn" data-soltar="${esc(v.id)}" style="flex:0 0 auto">Dejarlo</button>`)
+   :`<button type="button" class="btn" data-quitar="${esc(v.id)}">Lo hago yo</button>`}</div></div>`}).join(""):'<div class="empty">Nadie tiene ningún mantenimiento empezado.</div>';
+ $("lEnv").innerHTML=env.length?env.map(v=>`<div class="card env"><h3>${esc(v.cliente)} <span class="tag ok">Enviado</span></h3>
+  <p class="meta">${esc(isoFecha(v.enviado))}${v.tecnico?" · "+esc(v.tecnico):""}${v.mes?" · "+esc(mesTxt(v.mes)):""}</p>
+  ${drafts[v.id]?`<div class="acts"><button type="button" class="btn" data-send="${esc(v.id)}">Ver o reenviar el informe</button></div>`:""}</div>`).join(""):'<div class="empty">Todavía no se ha enviado ningún informe.</div>';
+}
+function confirmar(titulo,texto,si,peligro){return new Promise(res=>{$("dlgT").textContent=titulo;$("dlgP").textContent=texto;const b=$("dlgSi");b.textContent=si;b.style.cssText=peligro?"background:var(--bad);border-color:var(--bad);color:#fff":"background:var(--org);border-color:var(--org);color:#fff";
+ $("dlg").style.display="flex";$("dlgNo").focus();const fin=v=>{$("dlg").style.display="none";b.onclick=null;$("dlgNo").onclick=null;$("dlg").onclick=null;res(v)};
+ b.onclick=()=>fin(true);$("dlgNo").onclick=()=>fin(false);$("dlg").onclick=e=>{if(e.target.id==="dlg")fin(false)}})}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("dlg").style.display==="flex")$("dlgNo").click()});
+const buscar=id=>todos().find(v=>v.id===id);
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-open],[data-send],[data-coger],[data-soltar],[data-quitar]");if(!b)return;
+ if(b.dataset.open){abrir(buscar(b.dataset.open));return}
+ if(b.dataset.send){abrir(buscar(b.dataset.send));await generar();return}
+ if(b.dataset.coger){const v=buscar(b.dataset.coger);if(!v)return;b.disabled=true;
+  const j=await operar({accion:"coger",id:v.id,tecnico:cfg.yo});
+  if(!j.ok){b.disabled=false;renderLista();if(j.error==="ocupado")toast(`Lo acaba de coger ${j.item.tecnico}.`);else toast("No se ha podido coger. Prueba a actualizar.");return}
+  renderLista();abrir(buscar(v.id));toast("Es tuyo. Ya sale en «En curso» con tu nombre.");return}
+ if(b.dataset.quitar){const v=buscar(b.dataset.quitar);if(!v)return;
+  if(!await confirmar(`¿Lo haces tú?`,`Ahora lo lleva ${v.tecnico||"otro técnico"}. Si sigues, pasará a tu nombre y lo verán todos. Avísale para que no vaya también.`,"Sí, lo hago yo"))return;
+  const j=await operar({accion:"coger",id:v.id,tecnico:cfg.yo,forzar:true});if(!j.ok){toast("No se ha podido cambiar. Prueba a actualizar.");return}
+  renderLista();abrir(buscar(v.id));return}
+ if(b.dataset.soltar){const v=buscar(b.dataset.soltar);if(!v)return;
+  if(!await confirmar("¿Lo dejas?",`«${v.cliente}» volverá a «Por hacer» para que lo coja otra persona. Lo que hayas rellenado se queda en tu móvil.`,"Sí, lo dejo"))return;
+  await operar({accion:"soltar",id:v.id,tecnico:cfg.yo});renderLista();return}
+});
+$("btnRefresh").addEventListener("click",()=>cargar());
+$("btnLibre").addEventListener("click",()=>abrir(null));
+$("cambiarYo").addEventListener("click",()=>{cfg.yo="";guardaCfg();route()});
+
+// primera vez: código del equipo y nombre
+$("setCodOk").addEventListener("click",async()=>{const c=$("setCod").value.trim();if(!c)return;const b=$("setCodOk");b.disabled=true;$("setCodErr").textContent="";
+ try{const j=await api({accion:"lista",equipo:c});if(j.ok){cfg.equipo=c;guardaCfg();cache={items:j.items||[],tecnicos:j.tecnicos||[],t:new Date().toISOString()};guardaCache();route()}else $("setCodErr").textContent=j.error==="codigo"?"Código incorrecto.":"Error: "+j.error}
+ catch(e){$("setCodErr").textContent="Sin conexión. Hace falta cobertura la primera vez."}b.disabled=false});
+function renderQuien(){$("quienBtns").innerHTML=(cache.tecnicos||[]).map(t=>`<button type="button" class="btn" data-soy="${esc(t)}" style="min-height:52px;font-size:17px">${esc(t)}</button>`).join("")}
+$("quienBtns").addEventListener("click",e=>{const b=e.target.closest("[data-soy]");if(b){cfg.yo=b.dataset.soy;guardaCfg();route()}});
+$("quienOtroOk").addEventListener("click",()=>{const n=$("quienOtro").value.trim();if(n.length<2){toast("Escribe tu nombre");return}cfg.yo=n;guardaCfg();route()});
+
+// ---------- checklist ----------
 function abrir(v){
  const id=v?v.id:"libre";
  st=drafts[id]?Object.assign(blank(),drafts[id]):blank();
- if(v){Object.assign(st,{visitId:v.id,cliente:v.cliente,direccion:v.direccion,contacto:v.contacto,telefono:v.telefono,notas:v.notas});
-  if(!drafts[id]&&v.tecnico)st.tecnico=v.tecnico}
- if(!st.tecnico)st.tecnico=ld("-tec",[])[0]||"";
+ if(v)Object.assign(st,{visitId:v.id,cliente:v.cliente,direccion:v.direccion,contacto:v.contacto,telefono:v.telefono,notas:v.notas});
+ st.tecnico=cfg.yo||st.tecnico;
  pdfBlob=null;$("done").classList.remove("show");
  show("check");renderFicha();renderMeas();SECS.forEach(s=>renderFotos(s.id));
  for(const k of ["sigT","sigC"])sigs[k].size();
  paint();scrollTo(0,0);
 }
+$("tecnico").readOnly=true;
 function renderFicha(){
- $("datosEdit").style.display=st.visitId?"none":"";
- $("ficha").innerHTML=st.visitId?`<dl><dt>Cliente</dt><dd>${esc(st.cliente)}</dd><dt>Dirección</dt><dd>${st.direccion?`<a class="l" style="color:inherit" href="${esc(mapHref(st.direccion))}" target="_blank" rel="noopener">${esc(st.direccion)}</a>`:"-"}</dd><dt>Contacto</dt><dd>${esc(st.contacto||"-")}</dd><dt>Teléfono</dt><dd>${st.telefono?`<a href="${esc(telHref(st.telefono))}">${esc(st.telefono)}</a>`:"-"}</dd></dl>${st.notas?`<div class="card" style="padding:0;border:0;margin:8px 0 0"><div class="nota">${esc(st.notas)}</div></div>`:""}`:"";
+ $("datosEdit").style.display=st.visitId&&!(loc[st.visitId]||{}).libre?"none":"";
+ $("ficha").innerHTML=$("datosEdit").style.display==="none"?`<dl><dt>Cliente</dt><dd>${esc(st.cliente)}</dd><dt>Dirección</dt><dd>${st.direccion?`<a class="l" style="color:inherit" href="${esc(mapHref(st.direccion))}" target="_blank" rel="noopener">${esc(st.direccion)}</a>`:"-"}</dd><dt>Contacto</dt><dd>${esc(st.contacto||"-")}</dd><dt>Teléfono</dt><dd>${st.telefono?`<a href="${esc(telHref(st.telefono))}">${esc(st.telefono)}</a>`:"-"}</dd></dl>${st.notas?`<div class="card" style="padding:0;border:0;margin:8px 0 0"><div class="nota">${esc(st.notas)}</div></div>`:""}`:"";
 }
-function marcarHecho(){const hoy=new Date().toISOString().slice(0,10);
- if(!st.visitId){const id=uid();visitas.push({id,cliente:st.cliente,direccion:st.direccion,contacto:"",telefono:"",notas:"",prevista:"",tecnico:st.tecnico,hecho:hoy,enviado:""});
-  st.visitId=id;drafts[id]=st;delete drafts.libre;delete mem["-d-libre"];if(DB.db)DB.del("-d-libre");sv("-d-"+id,JSON.parse(JSON.stringify(st)));saveVisitas();return}
- const v=visitas.find(x=>x.id===st.visitId);if(v){v.hecho=hoy;saveVisitas()}}
-let delArm=null;
-document.addEventListener("click",async e=>{const b=e.target.closest("[data-open],[data-send],[data-delv],[data-odel]");if(!b)return;
- if(b.dataset.open){abrir(visitas.find(v=>v.id===b.dataset.open))}
- if(b.dataset.send){abrir(visitas.find(v=>v.id===b.dataset.send));await generar()}
- if(b.dataset.delv){const v=visitas.find(x=>x.id===b.dataset.delv);if(!v)return;
-  $("dlgP").textContent=`Se borrará el informe de «${v.cliente}» (realizado el ${fmtDate(v.hecho)}) de este móvil, con sus fotos. No se puede recuperar.`;
-  delArm=v.id;$("dlgPaso1").style.display="";$("dlgPaso2").style.display="none";$("dlg").style.display="flex";$("dlgNo").focus()}
- if(b.dataset.odel){oLista.splice(+b.dataset.odel,1);sv("-ofi-lista",oLista);renderOfi()}});
-$("btnLibre").addEventListener("click",()=>abrir(null));
-function cerrarDlg(){$("dlg").style.display="none";delArm=null}
-// código de borrado: distinto para cada informe; Lili lo obtiene con su página de códigos
-const SK="da8c0243636c0b5a";
-const fnv=t=>{let h=0x811c9dc5;for(const ch of t){h^=ch.charCodeAt(0);h=Math.imul(h,0x01000193)>>>0}return h};
-const refDe=id=>{const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let h=fnv("ref"+id),r="";for(let i=0;i<4;i++){r+=A.charAt(h%32);h=Math.floor(h/32)}return r};
-const codigoDe=ref=>String(fnv(SK+ref.toUpperCase())%10000).padStart(4,"0");
-$("dlgNo").addEventListener("click",cerrarDlg);$("dlgNo2").addEventListener("click",cerrarDlg);
-$("dlg").addEventListener("click",e=>{if(e.target.id==="dlg")cerrarDlg()});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("dlg").style.display==="flex")cerrarDlg()});
-$("dlgSi").addEventListener("click",()=>{if(!delArm)return cerrarDlg();
- $("dlgRef").textContent=refDe(delArm);$("dlgCod").value="";$("dlgErr").textContent="";$("dlgPaso1").style.display="none";$("dlgPaso2").style.display="";$("dlgCod").focus()});
-$("dlgBorrar").addEventListener("click",()=>{const id=delArm;if(!id)return cerrarDlg();
- if($("dlgCod").value.trim()!==codigoDe(refDe(id))){$("dlgErr").textContent="Código incorrecto. No se ha borrado nada.";return}
- visitas=visitas.filter(v=>v.id!==id);saveVisitas();delete drafts[id];delete mem["-d-"+id];if(DB.db)DB.del("-d-"+id);cerrarDlg();renderLista();toast("Informe borrado de este móvil")});
-function pegar(t){const m=String(t||"").match(/#v=([A-Za-z0-9_-]+)/);if(!m){toast("No encuentro un enlace de mantenimientos en lo pegado");return false}importar(m[1]);renderLista();$("pegarBox").style.display="none";$("pegarTxt").value="";return true}
-$("btnPegar").addEventListener("click",async()=>{try{const t=await navigator.clipboard.readText();if(t&&pegar(t))return}catch(e){}$("pegarBox").style.display="";$("pegarTxt").focus()});
-$("btnPegarOk").addEventListener("click",()=>pegar($("pegarTxt").value));
-function importar(t){try{const arr=dec(t);let n=0;for(const v of arr){if(!v||!v.id||!v.cliente)continue;const ex=visitas.find(x=>x.id===v.id);if(ex){if(!ex.hecho)Object.assign(ex,v)}else{visitas.push(Object.assign({hecho:"",enviado:""},v));n++}}saveVisitas();toast(n?`${n} mantenimiento${n>1?"s":""} añadido${n>1?"s":""} a tu lista`:"Lista actualizada")}catch(e){toast("El enlace no es válido o está incompleto")}}
-// ---------- modo oficina ----------
-let oLista=[];
-const OF=["cliente","direccion","contacto","telefono","prevista","tecnico","notas"];
-function oClientes(){return ld("-ofi-clientes",[])}
-function renderOfi(){
- $("o-clientes").innerHTML=oClientes().map(c=>`<option value="${esc(c.cliente)}">`).join("");
- $("o-count").textContent=oLista.length?`(${oLista.length})`:"";
- $("o-list").innerHTML=oLista.length?oLista.map((v,i)=>`<div class="card" style="padding:12px;display:flex;gap:10px;align-items:center"><div style="flex:1"><strong>${esc(v.cliente)}</strong><div class="note" style="margin:0">${esc(v.prevista?fmtDate(v.prevista):"Sin fecha")}${v.contacto?" · "+esc(v.contacto):""}${v.telefono?" · "+esc(v.telefono):""}</div></div><button type="button" class="btn" data-odel="${i}" aria-label="Quitar" style="width:44px;color:var(--bad)">×</button></div>`).join(""):'<p class="note">Todavía no has añadido ninguna visita.</p>';
- $("o-link").style.display="none";
-}
-$("o-cliente").addEventListener("change",()=>{const c=oClientes().find(x=>x.cliente===$("o-cliente").value);if(c)OF.forEach(k=>{if(k!=="prevista"&&k!=="cliente"&&c[k]!=null)$("o-"+k).value=c[k]})});
-$("o-add").addEventListener("click",()=>{
- const v={id:uid()};OF.forEach(k=>v[k]=$("o-"+k).value.trim());
- if(!v.cliente){toast("Falta el cliente");return}
- oLista.push(v);sv("-ofi-lista",oLista);
- const cl=oClientes().filter(c=>c.cliente!==v.cliente);const c=Object.assign({},v);delete c.id;delete c.prevista;sv("-ofi-clientes",[c,...cl].slice(0,300));
- OF.forEach(k=>$("o-"+k).value="");renderOfi();toast("Añadido a la lista");
+function marcarHecho(){const hoy=hoyIso();
+ if(!st.visitId){const id=uid();st.visitId=id;drafts[id]=st;delete drafts.libre;delete mem["-d-libre"];if(DB.db)DB.del("-d-libre");sv("-d-"+id,JSON.parse(JSON.stringify(st)));
+  loc[id]={libre:true,cliente:st.cliente,direccion:st.direccion,fecha:st.fecha,hecho:hoy,enviado:""};guardaLoc();return}
+ const l=loc[st.visitId]||{};Object.assign(l,{cliente:st.cliente,direccion:st.direccion,fecha:st.fecha,hecho:hoy});if(l.enviado===undefined)l.enviado="";loc[st.visitId]=l;guardaLoc()}
+function estadoEnvio(){const l=loc[st.visitId];return l&&l.enviado?`Enviado a la oficina el ${fmtDate(l.enviado)}.`:"Pendiente de enviar a la oficina."}
+async function marcarEnviado(yaEnServidor){const l=loc[st.visitId];if(!l)return;l.enviado=hoyIso();guardaLoc();
+ if(!yaEnServidor)await operar({accion:"enviado",id:st.visitId,visitId:st.visitId,tecnico:cfg.yo,cliente:st.cliente,direccion:st.direccion,fechaIso:st.fecha});
+ $("shareNote").textContent=estadoEnvio();toast("Enviado. Lo tienes en «Enviados a la oficina».")}
+$("btnShare").addEventListener("click",async()=>{if(await compartir())marcarEnviado()});
+$("btnMail").addEventListener("click",async()=>{
+ if(!pdfBlob)return;
+ if(navigator.onLine===false){toast("Sin conexión. Queda en «En curso» como «sin enviar»: envíalo cuando tengas cobertura.");return}
+ const b=$("btnMail");b.disabled=true;b.textContent="Enviando…";
+ try{
+  const j=await api({clave:MAIL_KEY,equipo:cfg.equipo,visitId:st.visitId,nombre:pdfName,cliente:st.cliente||"",direccion:st.direccion||"",fecha:fmtDate(st.fecha),fechaIso:st.fecha,tecnico:st.tecnico||"",pdf:await aB64(pdfBlob)});
+  if(!j||!j.ok)throw new Error(j&&j.error||"error");
+  if(j.item){const i=cache.items.findIndex(x=>x.id===j.item.id);if(i>=0)cache.items[i]=j.item;else cache.items.push(j.item);guardaCache();await marcarEnviado(true)}
+  else await marcarEnviado(false);
+ }catch(e){console.error(e);toast("No se ha podido enviar. Queda como «sin enviar»: inténtalo luego o envíalo por WhatsApp.")}
+ b.disabled=false;b.textContent="Enviar a la oficina";
 });
-function oLink(){const base=location.href.split("#")[0];return base+"#v="+enc(oLista)}
-$("o-copy").addEventListener("click",async()=>{if(!oLista.length){toast("La lista está vacía");return}const l=oLink();const ta=$("o-link");ta.value=l;ta.style.display="";try{await navigator.clipboard.writeText(l);toast("Enlace copiado: pégalo en WhatsApp, Teams o correo")}catch(e){ta.select();toast("Copia el enlace del recuadro")}});
-$("o-share").addEventListener("click",async()=>{if(!oLista.length){toast("La lista está vacía");return}const l=oLink();
- const txt=`Mantenimientos pendientes (${oLista.length}): ${oLista.map(v=>v.cliente).join(", ")}. Abre el enlace y te aparecerán en la app:`;
- if(navigator.share){try{await navigator.share({title:"Mantenimientos",text:txt,url:l});return}catch(e){if(e.name==="AbortError")return}}
- $("o-copy").click()});
-let clearArm=false;
-$("o-clear").addEventListener("click",()=>{if(!clearArm){clearArm=true;$("o-clear").textContent="¿Seguro? Toca otra vez";setTimeout(()=>{clearArm=false;$("o-clear").textContent="Vaciar lista"},3000);return}clearArm=false;$("o-clear").textContent="Vaciar lista";oLista=[];sv("-ofi-lista",oLista);renderOfi()});
+$("btnShareOther").addEventListener("click",()=>compartir());
+$("btnSent").addEventListener("click",()=>marcarEnviado());
+
+// ---------- modo oficina ----------
+let oEdit=null;
+function oAuth(){return{oficina:cfg.oficina,equipo:cfg.equipo||""}}
+async function oCargar(){$("oRed").textContent="Cargando…";
+ try{const j=await api(Object.assign({accion:"lista"},oAuth()));
+  if(!j.ok||!j.oficina){cfg.oficina="";guardaCfg();route();return}
+  cache.items=j.items||[];cache.tecnicos=j.tecnicos||[];cache.t=new Date().toISOString();guardaCache();
+  $("oRed").textContent="Actualizado a las "+new Date().toTimeString().slice(0,5)}
+ catch(e){$("oRed").textContent="Sin conexión: el modo oficina necesita internet."}
+ renderOfi()}
+function oMeses(sel){const d=new Date(),out=[];for(let i=-6;i<=12;i++){const x=new Date(d.getFullYear(),d.getMonth()+i,1);out.push(`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}`)}
+ if(sel&&!out.includes(sel))out.unshift(sel);$("o-mes").innerHTML=out.map(m=>`<option value="${m}"${m===(sel||mesAct())?" selected":""}>${esc(mesTxt(m))}</option>`).join("")}
+function oCard(v){const acc=v.estado==="Pendiente"||!v.estado?"":`<button type="button" class="btn" data-orep="${esc(v.id)}">Volver a «Por hacer»</button>`;
+ return`<div class="card${v.estado==="En curso"?" curso":""}"><h3>${esc(v.cliente)} ${tagMes(v)}${v.estado==="En curso"?`<span class="tag">Lo lleva ${esc(v.tecnico)}</span>`:""}${v.estado==="Enviado"?`<span class="tag ok">Enviado ${esc(isoFecha(v.enviado))}${v.tecnico?" · "+esc(v.tecnico):""}</span>`:""}</h3>
+ ${v.estado==="Enviado"?"":datosHTML(v)}
+ <div class="acts"><button type="button" class="btn" data-oedit="${esc(v.id)}">Editar</button>${acc}<button type="button" class="btn" data-odel="${esc(v.id)}" style="flex:0 0 auto;color:var(--bad)">Borrar</button></div></div>`}
+function renderOfi(){
+ const it=cache.items;
+ const pend=it.filter(v=>v.estado!=="En curso"&&v.estado!=="Enviado").sort(ordPend),curso=it.filter(v=>v.estado==="En curso").sort(ordPend),env=it.filter(v=>v.estado==="Enviado").sort((a,b)=>String(b.enviado).localeCompare(String(a.enviado)));
+ $("ocPend").textContent=`(${pend.length})`;$("ocCurso").textContent=`(${curso.length})`;$("ocEnv").textContent=`(${env.length})`;
+ $("oPend").innerHTML=pend.map(oCard).join("")||'<div class="empty">No hay nada por hacer.</div>';
+ $("oCurso").innerHTML=curso.map(oCard).join("")||'<div class="empty">Nada en curso.</div>';
+ $("oEnv").innerHTML=env.map(oCard).join("")||'<div class="empty">Nada enviado todavía.</div>';
+ const cl=[...new Set(it.map(v=>v.cliente))].sort();$("o-clientes").innerHTML=cl.map(c=>`<option value="${esc(c)}">`).join("");
+}
+const OF=["cliente","direccion","contacto","telefono","notas"];
+function oReset(){oEdit=null;OF.forEach(k=>$("o-"+k).value="");oMeses();$("oFormT").textContent="Añadir mantenimiento";$("o-save").textContent="Añadir a la lista";$("o-cancel").style.display="none"}
+$("o-cliente").addEventListener("change",()=>{if(oEdit)return;const c=[...cache.items].reverse().find(x=>x.cliente===$("o-cliente").value);if(c)["direccion","contacto","telefono"].forEach(k=>{if(!$("o-"+k).value)$("o-"+k).value=c[k]||""})});
+$("o-save").addEventListener("click",async()=>{const v={mes:$("o-mes").value};OF.forEach(k=>v[k]=$("o-"+k).value.trim());if(!v.cliente){toast("Falta el cliente");return}
+ if(oEdit)v.id=oEdit;const b=$("o-save");b.disabled=true;
+ try{const j=await api(Object.assign({accion:"guardar",item:v},oAuth()));if(!j.ok)throw new Error(j.error);toast(oEdit?"Cambios guardados":"Añadido. Ya lo ven los técnicos.");oReset();await oCargar()}
+ catch(e){toast("No se ha podido guardar. Revisa la conexión.")}b.disabled=false});
+$("o-cancel").addEventListener("click",oReset);
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-oedit],[data-odel],[data-orep]");if(!b)return;
+ const v=cache.items.find(x=>x.id===(b.dataset.oedit||b.dataset.odel||b.dataset.orep));if(!v)return;
+ if(b.dataset.oedit){oEdit=v.id;OF.forEach(k=>$("o-"+k).value=v[k]||"");oMeses(v.mes);$("oFormT").textContent="Editar mantenimiento";$("o-save").textContent="Guardar cambios";$("o-cancel").style.display="";$("oForm").scrollIntoView({behavior:"smooth"});return}
+ if(b.dataset.odel){if(!await confirmar("¿Quieres borrarlo?",`Se borrará «${v.cliente}» (${mesTxt(v.mes)}) de la lista de todos. No se puede recuperar.`,"Sí, borrar",true))return;
+  try{const j=await api(Object.assign({accion:"borrar",id:v.id},oAuth()));if(!j.ok)throw 0;toast("Borrado");await oCargar()}catch(e){toast("No se ha podido borrar. Revisa la conexión.")}return}
+ if(b.dataset.orep){if(!await confirmar("¿Volver a «Por hacer»?",`«${v.cliente}» dejará de estar ${v.estado==="Enviado"?"en Enviados":"asignado a "+v.tecnico} y cualquiera podrá cogerlo.`,"Sí, volver"))return;
+  try{const j=await api(Object.assign({accion:"guardar",item:{id:v.id,estado:"Pendiente"}},oAuth()));if(!j.ok)throw 0;await oCargar()}catch(e){toast("No se ha podido cambiar. Revisa la conexión.")}}
+});
+$("oRefresh").addEventListener("click",oCargar);
+$("oPassOk").addEventListener("click",async()=>{const p=$("oPass").value;if(!p)return;$("oPassErr").textContent="";
+ try{const j=await api({accion:"lista",oficina:p});if(j.ok&&j.oficina){cfg.oficina=p;guardaCfg();$("oPass").value="";route()}else $("oPassErr").textContent="Contraseña incorrecta."}
+ catch(e){$("oPassErr").textContent="Sin conexión."}});
+$("oSalir").addEventListener("click",()=>{cfg.oficina="";guardaCfg();location.hash=""});
+
 // ---------- rutas ----------
-function show(v){document.body.className="v-"+v;$("sub").textContent=v==="ofi"?"Modo oficina: prepara las visitas y envíalas al técnico.":v==="lista"?"Tus mantenimientos pendientes. Toca uno para empezar el checklist.":"Marca cada punto, añade fotos y genera el informe en PDF al terminar."}
+function show(v){document.body.className="v-"+v;$("sub").textContent=v==="ofi"?"Modo oficina: añade y organiza los mantenimientos.":v==="lista"?"Coge un mantenimiento y haz el checklist.":"Marca cada punto, añade fotos y genera el informe en PDF al terminar."}
 function route(){const h=location.hash;
- if(h.startsWith("#v=")){importar(h.slice(3));history.replaceState(null,"",location.href.split("#")[0]);renderLista();show("lista");return}
- if(h==="#oficina"){renderOfi();show("ofi");return}
- renderLista();show("lista");scrollTo(0,0)}
+ if(h.startsWith("#v=")){history.replaceState(null,"",location.href.split("#")[0]);toast("Ya no hace falta el enlace: la lista se actualiza sola.")}
+ if(h==="#oficina"){show("ofi");const ok=!!cfg.oficina;$("oLogin").style.display=ok?"none":"";$("oMain").style.display=ok?"":"none";if(ok){oReset();renderOfi();oCargar()}scrollTo(0,0);return}
+ show("lista");
+ $("lSetup").style.display=cfg.equipo?"none":"";$("lQuien").style.display=cfg.equipo&&!cfg.yo?"":"none";$("lMain").style.display=cfg.equipo&&cfg.yo?"":"none";
+ if(cfg.equipo&&!cfg.yo)renderQuien();
+ if(cfg.equipo&&cfg.yo){renderLista();cargar(true)}
+ scrollTo(0,0)}
 addEventListener("hashchange",route);
-(async()=>{await loadAll();fillLists();route()})();
+(async()=>{await loadAll();cfg=ld("-cfg",{});cache=ld("-cache",cache);loc=ld("-loc",{});cola=ld("-cola",[]);migrar();fillLists();route()})();
 if("serviceWorker" in navigator&&location.protocol==="https:"&&!location.host.endsWith("claude.ai")){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}}
 }
 </script>
