@@ -110,6 +110,10 @@ details summary{cursor:pointer;font-weight:700;color:var(--mut);min-height:44px;
 #done .acts button{min-height:50px}
 .note{font-size:13.5px;color:var(--mut);margin:6px 0 0}
 .prog{font-size:14px;color:var(--mut);font-weight:600}
+.mic{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin-top:6px;font:inherit;font-size:15px;font-weight:700;border-radius:10px;border:1.5px solid var(--blue);background:var(--bg);color:var(--blue);cursor:pointer}
+.mic.on{background:var(--bad);border-color:var(--bad);color:#fff}
+:root[data-theme=dark] .mic:not(.on){color:#9fb0ff;border-color:#9fb0ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mic:not(.on){color:#9fb0ff;border-color:#9fb0ff}}
 .who{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 4px 6px;font-size:15px}
 .who .btn{padding:0 16px;min-height:48px;font-size:15px}
 .who .hola{font-size:17px}
@@ -243,7 +247,7 @@ input[readonly]{opacity:.8}
     <p class="note" id="estadoNote"></p>
     <label class="f" for="recom">Recomendaciones para el cliente</label>
     <div class="chips" id="recomChips"></div>
-    <textarea id="recom" placeholder="Toca una frase o escribe (también puedes dictar con el micrófono del teclado)"></textarea>
+    <textarea id="recom" placeholder="Toca una frase, escribe o dicta con el botón de abajo"></textarea>
   </section>
   <section id="s-firmas" class="ck">
     <h2>Firmas</h2>
@@ -814,6 +818,25 @@ function route(){const h=location.hash;
  if(cfg.equipo&&cfg.yo){renderLista();cargar(true)}
  scrollTo(0,0)}
 addEventListener("hashchange",route);
+// ---------- dictado por voz en los textos libres ----------
+{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,btnOn=null;
+ const parar=()=>{if(rec){try{rec.stop()}catch(e){}}};
+ const reset=b=>{b.classList.remove("on");b.textContent="🎤 Dictar con la voz"};
+ document.querySelectorAll("textarea[data-obs],#recom,#o-notas").forEach(ta=>{
+  const b=document.createElement("button");b.type="button";b.className="mic";reset(b);ta.after(b);
+  b.addEventListener("click",()=>{
+   if(!SR){toast("Este móvil no permite dictar aquí: toca el texto y usa el micrófono del teclado.");ta.focus();return}
+   if(btnOn===b){parar();return}
+   parar();rec=new SR();rec.lang="es-ES";rec.interimResults=false;rec.continuous=true;btnOn=b;
+   b.classList.add("on");b.textContent="● Escuchando… toca para parar";
+   rec.onresult=e=>{let t="";for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)t+=e.results[i][0].transcript;t=t.trim();if(!t)return;
+    t=t[0].toUpperCase()+t.slice(1);const v=ta.value.trim();ta.value=v?v+(/[.!?]$/.test(v)?" ":". ")+t:t;ta.dispatchEvent(new Event("input",{bubbles:true}))};
+   rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")toast("Da permiso al micrófono para poder dictar.");else if(e.error==="network")toast("Para dictar hace falta cobertura. Puedes usar el micrófono del teclado.")};
+   rec.onend=()=>{reset(b);if(btnOn===b){btnOn=null;rec=null}};
+   try{rec.start()}catch(e){reset(b);btnOn=null;toast("No se ha podido empezar a dictar.")}
+  })});
+ addEventListener("hashchange",parar);}
+
 (async()=>{await loadAll();cfg=ld("-cfg",{});if(cfg.oficina){delete cfg.oficina;guardaCfg()}cache=ld("-cache",cache);loc=ld("-loc",{});cola=ld("-cola",[]);migrar();fillLists();route()})();
 if("serviceWorker" in navigator&&location.protocol==="https:"&&!location.host.endsWith("claude.ai")){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}}
 }
