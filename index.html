@@ -111,7 +111,11 @@ details summary{cursor:pointer;font-weight:700;color:var(--mut);min-height:44px;
 .note{font-size:13.5px;color:var(--mut);margin:6px 0 0}
 .prog{font-size:14px;color:var(--mut);font-weight:600}
 .who{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 4px 6px;font-size:15px}
-.who .btn{padding:0 14px;min-height:40px;font-size:14px}
+.who .btn{padding:0 16px;min-height:48px;font-size:15px}
+.who .hola{font-size:17px}
+.wbtns{display:flex;gap:8px;flex-wrap:wrap}
+.topbar{display:flex;justify-content:flex-end;margin:0 0 6px}
+.topbar .ofi{display:inline-flex;align-items:center;padding:0 16px;min-height:44px;text-decoration:none;font-size:15px}
 .lnk{font:inherit;font-size:14px;background:none;border:0;color:var(--blue);font-weight:700;cursor:pointer;padding:6px 2px;text-decoration:underline}
 :root[data-theme=dark] .lnk{color:#9fb0ff}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .lnk{color:#9fb0ff}}
@@ -147,6 +151,7 @@ input[readonly]{opacity:.8}
 <nav id="nav" class="ck"></nav>
 <main>
   <div id="vLista">
+    <div class="topbar"><a href="#oficina" class="btn ofi">🔒 Modo oficina</a></div>
     <div id="lSetup" style="display:none">
       <section>
         <h2>Bienvenido</h2>
@@ -168,7 +173,7 @@ input[readonly]{opacity:.8}
       </section>
     </div>
     <div id="lMain" style="display:none">
-      <div class="who"><span>Hola, <b id="yo"></b> · <button type="button" class="lnk" id="cambiarYo">No soy yo</button></span><button type="button" class="btn" id="btnRefresh">Actualizar</button></div>
+      <div class="who"><span class="hola">Hola, <b id="yo"></b></span><span class="wbtns"><button type="button" class="btn" id="cambiarYo">No soy yo</button><button type="button" class="btn" id="btnRefresh">Actualizar</button></span></div>
       <p class="red" id="red"></p>
       <h2 class="sh">Por hacer <span class="cnt" id="cPend"></span></h2>
       <p class="note" style="margin:-6px 4px 10px">Toca «Me lo quedo» en el que vayas a hacer. Así el resto sabe que lo llevas tú.</p>
@@ -179,7 +184,6 @@ input[readonly]{opacity:.8}
       <div id="lEnv"></div>
       <div class="foot"><button type="button" class="btn sec" id="btnLibre">+ Mantenimiento que no está en la lista</button></div>
       <p class="note" style="text-align:center">Lo que rellenas se guarda en este móvil aunque cierres la app o no tengas cobertura.</p>
-      <div class="foot"><a href="#oficina">Modo oficina</a></div>
     </div>
   </div>
   <div id="vOfi">
@@ -187,7 +191,7 @@ input[readonly]{opacity:.8}
       <section>
         <h2>Modo oficina</h2>
         <label class="f" for="oPass">Contraseña de oficina</label>
-        <input type="password" id="oPass" autocomplete="current-password">
+        <input type="password" id="oPass" autocomplete="off">
         <button type="button" class="btn pri" id="oPassOk" style="width:100%;margin-top:12px">Entrar</button>
         <p class="note" id="oPassErr" style="color:var(--bad);font-weight:700"></p>
       </section>
@@ -212,7 +216,7 @@ input[readonly]{opacity:.8}
       <h2 class="sh">Por hacer <span class="cnt" id="ocPend"></span></h2><div id="oPend"></div>
       <h2 class="sh">En curso <span class="cnt" id="ocCurso"></span></h2><div id="oCurso"></div>
       <h2 class="sh">Enviados <span class="cnt" id="ocEnv"></span></h2><div id="oEnv"></div>
-      <div class="foot"><a href="#">‹ Volver a la lista</a> · <button type="button" class="lnk" id="oSalir">Cerrar modo oficina en este equipo</button></div>
+      <div class="foot"><button type="button" class="btn" id="oSalir" style="padding:0 18px">Salir del modo oficina</button></div>
     </div>
   </div>
   <section id="s-datos" class="ck">
@@ -279,6 +283,11 @@ input[readonly]{opacity:.8}
   <div style="background:var(--card);color:var(--ink);border-radius:16px;padding:22px;max-width:380px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)">
     <h2 id="dlgT" style="margin:0 0 8px;font-size:19px"></h2>
     <p id="dlgP" style="margin:0 0 18px;font-size:15px;color:var(--mut)"></p>
+    <div id="dlgCodWrap" style="display:none;margin:-6px 0 14px">
+      <p id="dlgRef" style="margin:0 0 10px;font-size:30px;font-weight:800;letter-spacing:5px;text-align:center"></p>
+      <input type="text" id="dlgCod" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Código de 4 cifras" style="text-align:center;font-size:22px;letter-spacing:6px">
+      <p id="dlgErr" style="margin:6px 0 0;min-height:20px;font-size:14px;color:var(--bad);font-weight:700"></p>
+    </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
       <button type="button" class="btn" id="dlgNo">No, cancelar</button>
       <button type="button" class="btn" id="dlgSi"></button>
@@ -647,18 +656,38 @@ function renderLista(){
  $("lCurso").innerHTML=curso.length?curso.map(v=>{const mio=v.tecnico===cfg.yo,l=loc[v.id]||{},hecho=l.hecho&&!l.enviado;
   return`<div class="card curso${mio?" mio":""}"><h3>${esc(v.cliente)} ${mio?'<span class="tag me">Lo llevas tú</span>':`<span class="tag">Lo lleva ${esc(v.tecnico||"otro técnico")}</span>`}${hecho?'<span class="tag d">Informe hecho, sin enviar</span>':""}</h3>
   ${mio?datosHTML(v):`<p class="meta">${esc(v.direccion||"")}</p>`}
-  <div class="acts">${mio?(hecho?`<button type="button" class="btn pri" data-send="${esc(v.id)}">Enviar informe</button>`:`<button type="button" class="btn pri" data-open="${esc(v.id)}">${drafts[v.id]?"Continuar checklist":"Empezar checklist"}</button>`)+(v.soloMovil?"":`<button type="button" class="btn" data-soltar="${esc(v.id)}" style="flex:0 0 auto">Dejarlo</button>`)
+  <div class="acts">${mio?(hecho?`<button type="button" class="btn pri" data-send="${esc(v.id)}">Enviar informe</button>`:`<button type="button" class="btn pri" data-open="${esc(v.id)}">${drafts[v.id]?"Continuar checklist":"Empezar checklist"}</button>`)+(v.soloMovil?"":`<button type="button" class="btn" data-soltar="${esc(v.id)}" style="flex:0 0 auto">Dejarlo</button>`)+`<button type="button" class="btn" data-tdel="${esc(v.id)}" style="flex:0 0 auto;color:var(--bad)">Borrar</button>`
    :`<button type="button" class="btn" data-quitar="${esc(v.id)}">Lo hago yo</button>`}</div></div>`}).join(""):'<div class="empty">Nadie tiene ningún mantenimiento empezado.</div>';
  $("lEnv").innerHTML=env.length?env.map(v=>`<div class="card env"><h3>${esc(v.cliente)} <span class="tag ok">Enviado</span></h3>
   <p class="meta">${esc(isoFecha(v.enviado))}${v.tecnico?" · "+esc(v.tecnico):""}${v.mes?" · "+esc(mesTxt(v.mes)):""}</p>
-  ${drafts[v.id]?`<div class="acts"><button type="button" class="btn" data-send="${esc(v.id)}">Ver o reenviar el informe</button></div>`:""}</div>`).join(""):'<div class="empty">Todavía no se ha enviado ningún informe.</div>';
+  <div class="acts">${drafts[v.id]?`<button type="button" class="btn" data-send="${esc(v.id)}">Ver o reenviar el informe</button>`:""}<button type="button" class="btn" data-tdel="${esc(v.id)}" style="flex:0 0 auto;color:var(--bad)">Borrar</button></div></div>`).join(""):'<div class="empty">Todavía no se ha enviado ningún informe.</div>';
 }
-function confirmar(titulo,texto,si,peligro){return new Promise(res=>{$("dlgT").textContent=titulo;$("dlgP").textContent=texto;const b=$("dlgSi");b.textContent=si;b.style.cssText=peligro?"background:var(--bad);border-color:var(--bad);color:#fff":"background:var(--org);border-color:var(--org);color:#fff";
+function confirmar(titulo,texto,si,peligro){$("dlgCodWrap").style.display="none";return new Promise(res=>{$("dlgT").textContent=titulo;$("dlgP").textContent=texto;const b=$("dlgSi");b.textContent=si;b.style.cssText=peligro?"background:var(--bad);border-color:var(--bad);color:#fff":"background:var(--org);border-color:var(--org);color:#fff";
  $("dlg").style.display="flex";$("dlgNo").focus();const fin=v=>{$("dlg").style.display="none";b.onclick=null;$("dlgNo").onclick=null;$("dlg").onclick=null;res(v)};
  b.onclick=()=>fin(true);$("dlgNo").onclick=()=>fin(false);$("dlg").onclick=e=>{if(e.target.id==="dlg")fin(false)}})}
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("dlg").style.display==="flex")$("dlgNo").click()});
 const buscar=id=>todos().find(v=>v.id===id);
-document.addEventListener("click",async e=>{const b=e.target.closest("[data-open],[data-send],[data-coger],[data-soltar],[data-quitar]");if(!b)return;
+// código de borrado: distinto para cada informe; Lili lo obtiene con su página de códigos
+const SK="da8c0243636c0b5a";
+const fnv=t=>{let h=0x811c9dc5;for(const ch of t){h^=ch.charCodeAt(0);h=Math.imul(h,0x01000193)>>>0}return h};
+const refDe=id=>{const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let h=fnv("ref"+id),r="";for(let i=0;i<4;i++){r+=A.charAt(h%32);h=Math.floor(h/32)}return r};
+const codigoDe=ref=>String(fnv(SK+ref.toUpperCase())%10000).padStart(4,"0");
+function pedirCodigo(id,borrar){return new Promise(res=>{const ref=refDe(id);
+ $("dlgT").textContent="Código de borrado";$("dlgP").textContent="Para borrarlo hace falta el código. Llama a Lili y dile esta referencia:";
+ $("dlgRef").textContent=ref;$("dlgCod").value="";$("dlgErr").textContent="";$("dlgCodWrap").style.display="";
+ const b=$("dlgSi");b.textContent="Borrar";b.style.cssText="background:var(--bad);border-color:var(--bad);color:#fff";$("dlg").style.display="flex";$("dlgCod").focus();
+ const fin=v=>{$("dlg").style.display="none";$("dlgCodWrap").style.display="none";b.onclick=null;$("dlgNo").onclick=null;$("dlg").onclick=null;res(v)};
+ b.onclick=async()=>{const c=$("dlgCod").value.trim();if(c!==codigoDe(ref)){$("dlgErr").textContent="Código incorrecto. No se ha borrado nada.";return}
+  b.disabled=true;const r=await borrar(c);b.disabled=false;if(r===true)fin(true);else $("dlgErr").textContent=r};
+ $("dlgNo").onclick=()=>fin(false);$("dlg").onclick=e=>{if(e.target.id==="dlg")fin(false)}})}
+function borrarLocal(id){delete loc[id];guardaLoc();delete drafts[id];delete mem["-d-"+id];if(DB.db)DB.del("-d-"+id);cache.items=cache.items.filter(x=>x.id!==id);guardaCache()}
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-open],[data-send],[data-coger],[data-soltar],[data-quitar],[data-tdel]");if(!b)return;
+ if(b.dataset.tdel){const v=buscar(b.dataset.tdel);if(!v)return;
+  if(!await confirmar("¿Quieres borrarlo?",`Se borrará «${v.cliente}» de la lista de todos${drafts[v.id]?", y el informe guardado en este móvil con sus fotos":""}. No se puede recuperar.`,"Sí, borrar",true))return;
+  const ok=await pedirCodigo(v.id,async c=>{if(v.soloMovil){borrarLocal(v.id);return true}
+   try{const j=await api({accion:"borrar",equipo:cfg.equipo,id:v.id,codigo:c});if(!j.ok)return j.error==="codigo_borrado"?"Código incorrecto. No se ha borrado nada.":"No se ha podido borrar.";borrarLocal(v.id);return true}
+   catch(e){return"Sin cobertura. Hace falta conexión para borrar."}});
+  if(ok){renderLista();toast("Borrado")}return}
  if(b.dataset.open){abrir(buscar(b.dataset.open));return}
  if(b.dataset.send){abrir(buscar(b.dataset.send));await generar();return}
  if(b.dataset.coger){const v=buscar(b.dataset.coger);if(!v)return;b.disabled=true;
@@ -683,7 +712,8 @@ $("setCodOk").addEventListener("click",async()=>{const c=$("setCod").value.trim(
  catch(e){$("setCodErr").textContent="Sin conexión. Hace falta cobertura la primera vez."}b.disabled=false});
 function renderQuien(){$("quienBtns").innerHTML=(cache.tecnicos||[]).map(t=>`<button type="button" class="btn" data-soy="${esc(t)}" style="min-height:52px;font-size:17px">${esc(t)}</button>`).join("")}
 $("quienBtns").addEventListener("click",e=>{const b=e.target.closest("[data-soy]");if(b){cfg.yo=b.dataset.soy;guardaCfg();route()}});
-$("quienOtroOk").addEventListener("click",()=>{const n=$("quienOtro").value.trim();if(n.length<2){toast("Escribe tu nombre");return}cfg.yo=n;guardaCfg();route()});
+$("quienOtroOk").addEventListener("click",()=>{const n=$("quienOtro").value.trim().replace(/\s+/g," ");if(n.length<2){toast("Escribe tu nombre");return}
+ const nom=n[0].toUpperCase()+n.slice(1);cfg.yo=nom;guardaCfg();api({accion:"registrar",equipo:cfg.equipo,nombre:nom}).then(j=>{if(j&&j.tecnicos){cache.tecnicos=j.tecnicos;guardaCache()}}).catch(()=>{});route()});
 
 // ---------- checklist ----------
 function abrir(v){
@@ -726,11 +756,11 @@ $("btnShareOther").addEventListener("click",()=>compartir());
 $("btnSent").addEventListener("click",()=>marcarEnviado());
 
 // ---------- modo oficina ----------
-let oEdit=null;
-function oAuth(){return{oficina:cfg.oficina,equipo:cfg.equipo||""}}
+let oEdit=null,ofiPass="";
+function oAuth(){return{oficina:ofiPass,equipo:cfg.equipo||""}}
 async function oCargar(){$("oRed").textContent="Cargando…";
  try{const j=await api(Object.assign({accion:"lista"},oAuth()));
-  if(!j.ok||!j.oficina){cfg.oficina="";guardaCfg();route();return}
+  if(!j.ok||!j.oficina){ofiPass="";route();return}
   cache.items=j.items||[];cache.tecnicos=j.tecnicos||[];cache.t=new Date().toISOString();guardaCache();
   $("oRed").textContent="Actualizado a las "+new Date().toTimeString().slice(0,5)}
  catch(e){$("oRed").textContent="Sin conexión: el modo oficina necesita internet."}
@@ -767,23 +797,24 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-oedi
   try{const j=await api(Object.assign({accion:"guardar",item:{id:v.id,estado:"Pendiente"}},oAuth()));if(!j.ok)throw 0;await oCargar()}catch(e){toast("No se ha podido cambiar. Revisa la conexión.")}}
 });
 $("oRefresh").addEventListener("click",oCargar);
+$("oPass").addEventListener("keydown",e=>{if(e.key==="Enter")$("oPassOk").click()});$("setCod").addEventListener("keydown",e=>{if(e.key==="Enter")$("setCodOk").click()});
 $("oPassOk").addEventListener("click",async()=>{const p=$("oPass").value;if(!p)return;$("oPassErr").textContent="";
- try{const j=await api({accion:"lista",oficina:p});if(j.ok&&j.oficina){cfg.oficina=p;guardaCfg();$("oPass").value="";route()}else $("oPassErr").textContent="Contraseña incorrecta."}
+ try{const j=await api({accion:"lista",oficina:p});if(j.ok&&j.oficina){ofiPass=p;$("oPass").value="";route()}else $("oPassErr").textContent="Contraseña incorrecta."}
  catch(e){$("oPassErr").textContent="Sin conexión."}});
-$("oSalir").addEventListener("click",()=>{cfg.oficina="";guardaCfg();location.hash=""});
+$("oSalir").addEventListener("click",()=>{ofiPass="";location.hash=""});
 
 // ---------- rutas ----------
 function show(v){document.body.className="v-"+v;$("sub").textContent=v==="ofi"?"Modo oficina: añade y organiza los mantenimientos.":v==="lista"?"Coge un mantenimiento y haz el checklist.":"Marca cada punto, añade fotos y genera el informe en PDF al terminar."}
 function route(){const h=location.hash;
  if(h.startsWith("#v=")){history.replaceState(null,"",location.href.split("#")[0]);toast("Ya no hace falta el enlace: la lista se actualiza sola.")}
- if(h==="#oficina"){show("ofi");const ok=!!cfg.oficina;$("oLogin").style.display=ok?"none":"";$("oMain").style.display=ok?"":"none";if(ok){oReset();renderOfi();oCargar()}scrollTo(0,0);return}
- show("lista");
+ if(h==="#oficina"){show("ofi");const ok=!!ofiPass;$("oLogin").style.display=ok?"none":"";$("oMain").style.display=ok?"":"none";if(ok){oReset();renderOfi();oCargar()}scrollTo(0,0);return}
+ ofiPass="";$("oPass").value="";oReset&&oReset();show("lista");
  $("lSetup").style.display=cfg.equipo?"none":"";$("lQuien").style.display=cfg.equipo&&!cfg.yo?"":"none";$("lMain").style.display=cfg.equipo&&cfg.yo?"":"none";
  if(cfg.equipo&&!cfg.yo)renderQuien();
  if(cfg.equipo&&cfg.yo){renderLista();cargar(true)}
  scrollTo(0,0)}
 addEventListener("hashchange",route);
-(async()=>{await loadAll();cfg=ld("-cfg",{});cache=ld("-cache",cache);loc=ld("-loc",{});cola=ld("-cola",[]);migrar();fillLists();route()})();
+(async()=>{await loadAll();cfg=ld("-cfg",{});if(cfg.oficina){delete cfg.oficina;guardaCfg()}cache=ld("-cache",cache);loc=ld("-loc",{});cola=ld("-cola",[]);migrar();fillLists();route()})();
 if("serviceWorker" in navigator&&location.protocol==="https:"&&!location.host.endsWith("claude.ai")){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}}
 }
 </script>
